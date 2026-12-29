@@ -16,10 +16,10 @@ import { ZenoService } from '../services/zeno.service';
 import { ZenoWidgetHostComponent } from './zeno-widget-host.component';
 
 const STARTER_PROMPTS = [
-  "Show me Dylan's best engineering projects",
-  'Map out his favorite trips',
-  'Walk me through his career timeline',
-  'Compare his top skills',
+  'What is Dylan building right now?',
+  "Tell me about Dylan's favorite trips",
+  'What does Dylan focus on in AI & engineering?',
+  "Walk me through Dylan's projects & tech stack",
 ];
 
 @Component({
@@ -41,7 +41,7 @@ const STARTER_PROMPTS = [
             <div class="zeno-mark" aria-hidden="true">Z</div>
             <h2 class="empty-title">Ask Zeno anything about Dylan</h2>
             <p class="empty-sub">
-              I’m Dylan’s AI digital twin—grounded in his engineering work, travel journal, and career history.
+              I’m Dylan’s AI guide—named after Zeno of Citium—grounded in his engineering work, tech journal, and travel stories.
             </p>
 
             <div class="starter-grid">
@@ -137,7 +137,7 @@ const STARTER_PROMPTS = [
           [(ngModel)]="draft"
           (keydown)="onKeydown($event)"
           [disabled]="zeno.isThinking()"
-          placeholder="Ask about projects, Patagonia, SwiftUI, career..."
+          placeholder="Ask about AI engineering, projects, travel, Stoicism..."
           aria-label="Message Zeno"
         ></textarea>
         <button
@@ -542,13 +542,24 @@ export class ZenoChatCoreComponent {
 
   isNavigableCitation(cite: ZenoCitation): boolean {
     return Boolean(
-      cite.slug && (cite.sourceType === 'project' || cite.sourceType === 'trip' || cite.sourceType === 'life')
+      cite.slug &&
+        (cite.sourceType === 'project' ||
+          cite.sourceType === 'tech' ||
+          cite.sourceType === 'trip' ||
+          cite.sourceType === 'life')
     );
   }
 
   openCitation(cite: ZenoCitation): void {
     if (!cite.slug) return;
-    const type = cite.sourceType === 'project' ? 'project' : 'journal';
+    const type: ZenoNavigationEvent['type'] =
+      cite.sourceType === 'project'
+        ? 'project'
+        : cite.sourceType === 'tech'
+          ? 'tech-journal'
+          : cite.sourceType === 'trip'
+            ? 'travel-journal'
+            : 'journal';
     this.navigateToContent.emit({ type, slug: cite.slug });
   }
 

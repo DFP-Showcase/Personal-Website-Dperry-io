@@ -147,8 +147,13 @@ export const onJournalPostWrite = onDocumentWritten(
     }
 
     const title = post.title?.trim() || postId;
-    const category = post.category ?? 'life';
-    const sourceType = category === 'travel' ? 'trip' : 'life';
+    const category = post.category ?? 'tech';
+    const sourceType =
+      category === 'travel'
+        ? 'trip'
+        : category === 'tech' || category === 'engineering'
+          ? 'tech'
+          : 'life';
     const tags = Array.isArray(post.tags) ? post.tags : [];
     const tripMeta = post.tripMeta;
     const gallery = Array.isArray(post.gallery) ? post.gallery : [];

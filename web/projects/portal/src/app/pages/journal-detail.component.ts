@@ -9,7 +9,7 @@ import { ContentService } from '../services/content.service';
   imports: [RouterLink],
   template: `
     <div class="page-container narrow">
-      <a routerLink="/journal" class="back-link">← All Journal Entries</a>
+      <a [routerLink]="backRoute()" class="back-link">{{ backLabel() }}</a>
 
       @if (loading()) {
         <div class="empty-panel">Loading journal entry…</div>
@@ -18,7 +18,7 @@ import { ContentService } from '../services/content.service';
           <article>
           <header class="entry-header">
             <div class="meta-bar">
-              <span class="pill accent">{{ entry.category }}</span>
+              <span class="pill accent">{{ categoryLabel(entry.category) }}</span>
               @if (entry.tripMeta?.dates) {
                 <span class="mono-dim">{{ entry.tripMeta?.dates }}</span>
               }
@@ -32,17 +32,12 @@ import { ContentService } from '../services/content.service';
               <p class="subtitle">{{ entry.subtitle }}</p>
             }
 
-            @if (entry.tripMeta?.country || entry.tripMeta?.lat !== undefined) {
+            @if (entry.tripMeta?.country || entry.tripMeta?.region) {
               <div class="map-badge">
                 <span class="pin-dot"></span>
                 <strong>
                   {{ entry.tripMeta?.region ? entry.tripMeta?.region + ', ' : '' }}{{ entry.tripMeta?.country }}
                 </strong>
-                @if (entry.tripMeta?.lat !== undefined && entry.tripMeta?.lng !== undefined) {
-                  <span class="coords">
-                    ({{ entry.tripMeta?.lat?.toFixed(4) }}°, {{ entry.tripMeta?.lng?.toFixed(4) }}°)
-                  </span>
-                }
               </div>
             }
           </header>
@@ -270,6 +265,7 @@ import { ContentService } from '../services/content.service';
 })
 export class JournalDetailComponent implements OnChanges {
   @Input() slug = '';
+  @Input() journalKind?: 'tech' | 'travel';
 
   private readonly content = inject(ContentService);
   readonly markdown = inject(MarkdownService);
@@ -277,6 +273,28 @@ export class JournalDetailComponent implements OnChanges {
   readonly loading = signal(true);
   readonly post = signal<JournalPostItem | null>(null);
   readonly lightboxPhoto = signal<GalleryPhoto | null>(null);
+
+  backRoute(): string {
+    const cat = this.post()?.category;
+    if (cat === 'travel' || this.journalKind === 'travel') return '/travel-journal';
+    if (cat === 'tech' || cat === 'engineering' || this.journalKind === 'tech') {
+      return '/tech-journal';
+    }
+    return '/journal';
+  }
+
+  backLabel(): string {
+    const route = this.backRoute();
+    if (route === '/travel-journal') return '← Back to Travel Journal';
+    if (route === '/tech-journal') return '← Back to Tech Projects Journal';
+    return '← All Journal Entries';
+  }
+
+  categoryLabel(category: JournalPostItem['category']): string {
+    if (category === 'travel') return 'Travel';
+    if (category === 'tech' || category === 'engineering') return 'Tech Projects';
+    return 'Journal';
+  }
 
   async ngOnChanges(): Promise<void> {
     if (!this.slug) return;

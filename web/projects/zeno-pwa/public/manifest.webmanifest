@@ -1,7 +1,7 @@
 {
   "name": "Zeno — Dylan Perry's AI",
   "short_name": "Zeno",
-  "description": "Conversational AI digital twin for Dylan Perry's portfolio, travel journal, and engineering work.",
+  "description": "Conversational AI guide for Dylan Perry's portfolio, tech journal, and travel stories.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

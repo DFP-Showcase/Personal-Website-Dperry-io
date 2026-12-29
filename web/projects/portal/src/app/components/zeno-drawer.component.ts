@@ -28,7 +28,7 @@ import { environment } from '../../environments/environment';
           <span class="badge-z">Z</span>
           <div>
             <div class="name">Zeno</div>
-            <div class="sub">Dylan’s AI Twin</div>
+            <div class="sub">Dylan’s AI Guide</div>
           </div>
         </div>
 
@@ -205,7 +205,14 @@ export class ZenoDrawerComponent {
    * background Angular Router while keeping the drawer open (Spec 03 §3).
    */
   onNavigateToContent(event: ZenoNavigationEvent): void {
-    const target = event.type === 'project' ? ['/projects', event.slug] : ['/journal', event.slug];
+    const target =
+      event.type === 'project'
+        ? ['/projects', event.slug]
+        : event.type === 'tech-journal'
+          ? ['/tech-journal', event.slug]
+          : event.type === 'travel-journal'
+            ? ['/travel-journal', event.slug]
+            : ['/journal', event.slug];
     void this.router.navigate(target);
   }
 

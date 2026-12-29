@@ -21,6 +21,7 @@ import type {
   ProjectItem,
   ZenoLimitsDoc,
 } from 'zeno-ui';
+import { stripImageExif } from '../utils/image-sanitize';
 
 export interface IngestLinkedInResult {
   success: boolean;
@@ -187,13 +188,30 @@ export class ContentService {
     docId: string,
     file: File
   ): Promise<string> {
-    const safeName = file.name.replace(/[^A-Za-z0-9._-]/g, '_');
-    const storagePath = `media/${targetCollection}/${docId}/${Date.now()}_${safeName}`;
+    const sanitized = await stripImageExif(file);
+    const baseName = file.name
+      .replace(/\.[^.]+$/, '')
+      .replace(/[^A-Za-z0-9._-]/g, '_')
+      .slice(0, 60);
+    const storagePath = `media/${targetCollection}/${docId}/${Date.now()}_${baseName || 'photo'}.${sanitized.extension}`;
     const storageRef = ref(this.storage, storagePath);
-    await uploadBytes(storageRef, file, {
-      contentType: file.type || 'image/jpeg',
+    await uploadBytes(storageRef, sanitized.blob, {
+      contentType: sanitized.contentType,
     });
     return getDownloadURL(storageRef);
+  }
+
+  async seedStarterProjects(projects: ProjectItem[]): Promise<number> {
+    let created = 0;
+    for (const project of projects) {
+      const id = project.id?.trim() || project.slug;
+      const existing = await getDoc(doc(this.firestore, `projects/${id}`));
+      if (!existing.exists()) {
+        await this.saveProject(project);
+        created++;
+      }
+    }
+    return created;
   }
 
   // ---------- Zeno Knowledge Base & Limits ----------

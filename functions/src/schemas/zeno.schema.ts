@@ -107,6 +107,7 @@ export const ZenoWidgetBlockSchema = z.discriminatedUnion('type', [
 
 export const ZenoCitationSourceTypeSchema = z.enum([
   'project',
+  'tech',
   'trip',
   'life',
   'linkedin',

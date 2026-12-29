@@ -19,7 +19,8 @@ import { DrawerStateService } from './services/drawer-state.service';
         <nav class="nav-links" aria-label="Primary">
           <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">About</a>
           <a routerLink="/projects" routerLinkActive="active">Projects</a>
-          <a routerLink="/journal" routerLinkActive="active">Journal</a>
+          <a routerLink="/tech-journal" routerLinkActive="active">Tech Journal</a>
+          <a routerLink="/travel-journal" routerLinkActive="active">Travel Journal</a>
         </nav>
 
         <div class="nav-actions">

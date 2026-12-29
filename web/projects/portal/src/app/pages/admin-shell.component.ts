@@ -1,6 +1,6 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   GalleryPhoto,
   JournalPostItem,
@@ -9,19 +9,27 @@ import {
   ProjectItem,
   ZenoLimitsDoc,
 } from 'zeno-ui';
+import {
+  DEFAULT_ZENO_PERSONA_TEXT,
+  DEFAULT_ZENO_PERSONA_TITLE,
+  SEED_PROJECTS,
+} from '../data/profile-seed.data';
 import { ContentService } from '../services/content.service';
 import { OwnerAuthService } from '../services/owner-auth.service';
+
+type EditorStream = 'tech' | 'travel' | 'project';
+type StatusFilter = 'all' | 'published' | 'draft';
 
 @Component({
   selector: 'app-admin-shell',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   template: `
     <div class="admin-wrap">
       <header class="admin-header">
         <div>
           <span class="mono-label">ADMIN CMS STUDIO</span>
-          <h1>Content &amp; Zeno Knowledge Base</h1>
+          <h1>Journals, Projects &amp; Zeno</h1>
         </div>
         <div class="header-right">
           <div class="tab-bar">
@@ -31,7 +39,7 @@ import { OwnerAuthService } from '../services/owner-auth.service';
               [class.primary]="activeTab() === 'content'"
               (click)="activeTab.set('content')"
             >
-              Journal &amp; Projects
+              Journals &amp; Projects
             </button>
             <button
               type="button"
@@ -39,7 +47,7 @@ import { OwnerAuthService } from '../services/owner-auth.service';
               [class.primary]="activeTab() === 'knowledge'"
               (click)="activeTab.set('knowledge')"
             >
-              Zeno Knowledge &amp; LinkedIn
+              Zeno Knowledge &amp; Limits
             </button>
           </div>
           <button type="button" class="btn" (click)="logout()">Sign Out</button>
@@ -58,10 +66,18 @@ import { OwnerAuthService } from '../services/owner-auth.service';
               <button
                 type="button"
                 class="subtab"
-                [class.active]="editorType() === 'journal'"
-                (click)="switchEditorType('journal')"
+                [class.active]="editorType() === 'tech'"
+                (click)="switchEditorType('tech')"
               >
-                Journal ({{ posts().length }})
+                Tech Journal ({{ techPosts().length }})
+              </button>
+              <button
+                type="button"
+                class="subtab"
+                [class.active]="editorType() === 'travel'"
+                (click)="switchEditorType('travel')"
+              >
+                Travel ({{ travelPosts().length }})
               </button>
               <button
                 type="button"
@@ -73,25 +89,43 @@ import { OwnerAuthService } from '../services/owner-auth.service';
               </button>
             </div>
 
-            <button type="button" class="btn primary new-btn" (click)="createNewEntry()">
-              + New {{ editorType() === 'journal' ? 'Journal Post' : 'Project' }}
-            </button>
+            <div class="sidebar-controls">
+              <button type="button" class="btn primary new-btn" (click)="createNewEntry()">
+                + New {{ newEntryLabel() }}
+              </button>
 
-            <div class="item-list">
-              @if (editorType() === 'journal') {
-                @for (post of posts(); track post.id || post.slug) {
+              @if (editorType() === 'project') {
+                <button
+                  type="button"
+                  class="btn seed-btn"
+                  (click)="seedProjects()"
+                  [disabled]="saving()"
+                  title="Add starter projects from your profile (skips existing slugs)"
+                >
+                  Seed Starter Projects
+                </button>
+              }
+
+              <div class="status-filter">
+                @for (f of statusFilters; track f) {
                   <button
                     type="button"
-                    class="item-row"
-                    [class.selected]="selectedPost().slug === post.slug && selectedPost().id === post.id"
-                    (click)="selectPost(post)"
+                    class="mini-pill"
+                    [class.active]="statusFilter() === f"
+                    (click)="statusFilter.set(f)"
                   >
-                    <span class="item-title">{{ post.title || '(Untitled)' }}</span>
-                    <span class="item-meta">{{ post.status }} · {{ post.category }}</span>
+                    {{ f }}
                   </button>
                 }
-              } @else {
-                @for (project of projects(); track project.id || project.slug) {
+              </div>
+            </div>
+
+            <div class="item-list">
+              @if (editorType() === 'project') {
+                @if (visibleProjects().length === 0) {
+                  <p class="empty-list">No projects match this filter.</p>
+                }
+                @for (project of visibleProjects(); track project.id || project.slug) {
                   <button
                     type="button"
                     class="item-row"
@@ -99,7 +133,33 @@ import { OwnerAuthService } from '../services/owner-auth.service';
                     (click)="selectProject(project)"
                   >
                     <span class="item-title">{{ project.title || '(Untitled)' }}</span>
-                    <span class="item-meta">{{ project.status }} · {{ project.year }}</span>
+                    <span class="item-meta">
+                      <span class="status-dot" [class.live]="project.status === 'published'"></span>
+                      {{ project.status }} · {{ project.year }}
+                    </span>
+                  </button>
+                }
+              } @else {
+                @if (visibleJournalPosts().length === 0) {
+                  <p class="empty-list">
+                    No {{ editorType() === 'tech' ? 'tech journal' : 'travel journal' }} entries yet.
+                  </p>
+                }
+                @for (post of visibleJournalPosts(); track post.id || post.slug) {
+                  <button
+                    type="button"
+                    class="item-row"
+                    [class.selected]="selectedPost().slug === post.slug && selectedPost().id === post.id"
+                    (click)="selectPost(post)"
+                  >
+                    <span class="item-title">{{ post.title || '(Untitled)' }}</span>
+                    <span class="item-meta">
+                      <span class="status-dot" [class.live]="post.status === 'published'"></span>
+                      {{ post.status }}
+                      @if (post.tripMeta?.country) {
+                        · {{ post.tripMeta?.country }}
+                      }
+                    </span>
                   </button>
                 }
               }
@@ -108,7 +168,25 @@ import { OwnerAuthService } from '../services/owner-auth.service';
 
           <!-- Main Split-Pane Editor -->
           <section class="surface-card editor-pane">
-            @if (editorType() === 'journal') {
+            @if (editorType() !== 'project') {
+              <div class="editor-banner">
+                <div>
+                  <span class="mono-label">
+                    {{ editorType() === 'tech' ? 'TECH PROJECTS JOURNAL' : 'TRAVEL JOURNAL' }}
+                  </span>
+                  <h2>{{ postDraft.id ? 'Edit Entry' : 'New Entry' }}</h2>
+                </div>
+                @if (postDraft.status === 'published' && postDraft.slug) {
+                  <a
+                    [routerLink]="[editorType() === 'travel' ? '/travel-journal' : '/tech-journal', postDraft.slug]"
+                    target="_blank"
+                    class="btn"
+                  >
+                    View Live ↗
+                  </a>
+                }
+              </div>
+
               <div class="form-row two-col">
                 <label>
                   <span>Title</span>
@@ -123,14 +201,17 @@ import { OwnerAuthService } from '../services/owner-auth.service';
               <div class="form-row two-col">
                 <label>
                   <span>Subtitle</span>
-                  <input type="text" [(ngModel)]="postDraft.subtitle" />
+                  <input
+                    type="text"
+                    [(ngModel)]="postDraft.subtitle"
+                    [placeholder]="editorType() === 'tech' ? 'What you built, learned, or benchmarked' : 'Highlights from the trip'"
+                  />
                 </label>
                 <label>
-                  <span>Category</span>
+                  <span>Journal</span>
                   <select [(ngModel)]="postDraft.category">
-                    <option value="travel">Travel</option>
-                    <option value="life">Life</option>
-                    <option value="engineering">Engineering</option>
+                    <option value="tech">Technology Projects Journal</option>
+                    <option value="travel">Travel Journal</option>
                   </select>
                 </label>
               </div>
@@ -138,7 +219,11 @@ import { OwnerAuthService } from '../services/owner-auth.service';
               <div class="form-row two-col">
                 <label>
                   <span>Tags (comma-separated)</span>
-                  <input type="text" [(ngModel)]="postTagsCsv" placeholder="hiking, south-america, reflection" />
+                  <input
+                    type="text"
+                    [(ngModel)]="postTagsCsv"
+                    [placeholder]="editorType() === 'tech' ? 'ai-agents, angular, java, build-log' : 'italy, food, hiking, photography'"
+                  />
                 </label>
                 <label>
                   <span>Cover Image URL</span>
@@ -146,20 +231,22 @@ import { OwnerAuthService } from '../services/owner-auth.service';
                 </label>
               </div>
 
-              <!-- Optional Trip Metadata Drawer -->
-              <details class="trip-drawer" [open]="postDraft.category === 'travel'">
-                <summary>Trip Metadata (for Zeno Interactive Trip Map)</summary>
-                <div class="trip-fields">
-                  <label><span>Country</span><input type="text" [(ngModel)]="tripMetaDraft.country" /></label>
-                  <label><span>Region</span><input type="text" [(ngModel)]="tripMetaDraft.region" /></label>
-                  <label><span>Dates</span><input type="text" [(ngModel)]="tripMetaDraft.dates" placeholder="Nov 2025" /></label>
-                  <label><span>Latitude</span><input type="number" step="0.0001" [(ngModel)]="tripMetaDraft.lat" /></label>
-                  <label><span>Longitude</span><input type="number" step="0.0001" [(ngModel)]="tripMetaDraft.lng" /></label>
-                  <label><span>Distance (mi)</span><input type="number" step="0.1" [(ngModel)]="tripMetaDraft.distanceMiles" /></label>
-                </div>
-              </details>
+              @if (postDraft.category === 'travel') {
+                <!-- Travel Metadata Drawer -->
+                <details class="trip-drawer" open>
+                  <summary>Trip Metadata (location badge &amp; Zeno Interactive Trip Map)</summary>
+                  <div class="trip-fields">
+                    <label><span>Country</span><input type="text" [(ngModel)]="tripMetaDraft.country" placeholder="Italy" /></label>
+                    <label><span>Region / City</span><input type="text" [(ngModel)]="tripMetaDraft.region" placeholder="Tuscany" /></label>
+                    <label><span>Dates</span><input type="text" [(ngModel)]="tripMetaDraft.dates" placeholder="Oct 2026" /></label>
+                    <label><span>Map Latitude (for Zeno map only)</span><input type="number" step="0.0001" [(ngModel)]="tripMetaDraft.lat" /></label>
+                    <label><span>Map Longitude (for Zeno map only)</span><input type="number" step="0.0001" [(ngModel)]="tripMetaDraft.lng" /></label>
+                    <label><span>Distance (mi)</span><input type="number" step="0.1" [(ngModel)]="tripMetaDraft.distanceMiles" /></label>
+                  </div>
+                </details>
+              }
 
-              <!-- Drag-and-drop Media Uploader -->
+              <!-- Drag-and-drop EXIF-stripped Media Uploader -->
               <div
                 class="dropzone"
                 [class.dragging]="isDragging()"
@@ -168,7 +255,11 @@ import { OwnerAuthService } from '../services/owner-auth.service';
                 (drop)="onDropMedia($event, 'journal_posts')"
               >
                 <span>
-                  {{ uploadingMedia() ? 'Uploading image to Firebase Storage…' : 'Drag & drop photos here (or choose files) to upload to media/journal_posts/' }}
+                  {{
+                    uploadingMedia()
+                      ? 'Stripping EXIF/GPS & uploading to Firebase Storage…'
+                      : 'Drag & drop photos here (EXIF/GPS metadata is stripped automatically before upload)'
+                  }}
                 </span>
                 <input
                   type="file"
@@ -196,7 +287,11 @@ import { OwnerAuthService } from '../services/owner-auth.service';
               <div class="split-editor">
                 <div class="pane">
                   <span class="pane-label">Markdown</span>
-                  <textarea rows="14" [(ngModel)]="postDraft.bodyMarkdown" placeholder="Write editorial reflections in Markdown..."></textarea>
+                  <textarea
+                    rows="14"
+                    [(ngModel)]="postDraft.bodyMarkdown"
+                    [placeholder]="editorType() === 'tech' ? 'Document architecture decisions, experiments, code snippets...' : 'Write trip notes, favorite restaurants, places to remember...'"
+                  ></textarea>
                 </div>
                 <div class="pane preview-pane">
                   <span class="pane-label">Live Editorial Preview</span>
@@ -215,12 +310,24 @@ import { OwnerAuthService } from '../services/owner-auth.service';
                 </div>
                 @if (postDraft.id) {
                   <button type="button" class="btn danger" (click)="deleteCurrentPost()" [disabled]="saving()">
-                    Delete Post
+                    Delete Entry
                   </button>
                 }
               </div>
             } @else {
               <!-- Project Editor -->
+              <div class="editor-banner">
+                <div>
+                  <span class="mono-label">PROJECTS PORTFOLIO</span>
+                  <h2>{{ projectDraft.id ? 'Edit Project' : 'New Project' }}</h2>
+                </div>
+                @if (projectDraft.status === 'published' && projectDraft.slug) {
+                  <a [routerLink]="['/projects', projectDraft.slug]" target="_blank" class="btn">
+                    View Live ↗
+                  </a>
+                }
+              </div>
+
               <div class="form-row two-col">
                 <label>
                   <span>Project Title</span>
@@ -233,8 +340,8 @@ import { OwnerAuthService } from '../services/owner-auth.service';
               </div>
 
               <label class="form-row">
-                <span>Summary</span>
-                <input type="text" [(ngModel)]="projectDraft.summary" />
+                <span>Summary (required)</span>
+                <input type="text" [(ngModel)]="projectDraft.summary" placeholder="One-sentence summary of what this project does" />
               </label>
 
               <div class="form-row three-col">
@@ -266,7 +373,7 @@ import { OwnerAuthService } from '../services/owner-auth.service';
                 (drop)="onDropMedia($event, 'projects')"
               >
                 <span>
-                  {{ uploadingMedia() ? 'Uploading cover image…' : 'Drag & drop cover image here (uploads to media/projects/)' }}
+                  {{ uploadingMedia() ? 'Stripping EXIF & uploading cover image…' : 'Drag & drop cover image here (EXIF/GPS stripped automatically)' }}
                 </span>
                 <input
                   type="file"
@@ -305,26 +412,32 @@ import { OwnerAuthService } from '../services/owner-auth.service';
           </section>
         </div>
       } @else {
-        <!-- Tab 2: Zeno Knowledge Base & LinkedIn Manager -->
+        <!-- Tab 2: Zeno Knowledge Base & Limits -->
         <div class="knowledge-grid">
-          <!-- Persona & FAQ Editor -->
+          <!-- Persona & Knowledge Editor -->
           <section class="surface-card panel">
             <span class="mono-label">KNOWLEDGE_SOURCES/PERSONA</span>
-            <h2>Persona &amp; FAQ Editor</h2>
+            <h2>Zeno Knowledge Base</h2>
             <p class="hint">
-              Always injected into Zeno’s system context (voice, bio facts, opinions, boundaries).
+              Always injected into Zeno’s context alongside retrieved projects and journal entries.
+              Privacy guardrails (family, address, Fidelity title-only, no financial advice) are enforced in Cloud Functions.
             </p>
             <label class="form-row">
               <span>Title</span>
               <input type="text" [(ngModel)]="personaTitle" />
             </label>
             <label class="form-row">
-              <span>Persona &amp; FAQ Raw Text</span>
+              <span>Public Facts &amp; FAQ Raw Text</span>
               <textarea rows="12" [(ngModel)]="personaText"></textarea>
             </label>
-            <button type="button" class="btn primary" (click)="savePersona()" [disabled]="saving()">
-              Save Persona (Auto-Indexes)
-            </button>
+            <div class="left-actions">
+              <button type="button" class="btn primary" (click)="savePersona()" [disabled]="saving()">
+                Save &amp; Auto-Index
+              </button>
+              <button type="button" class="btn" (click)="loadDefaultPersona()" [disabled]="saving()">
+                Load Profile Defaults
+              </button>
+            </div>
           </section>
 
           <!-- LinkedIn Uploader -->
@@ -378,7 +491,9 @@ import { OwnerAuthService } from '../services/owner-auth.service';
               </div>
               <div class="stat-box">
                 <span class="stat-label">Published Content</span>
-                <strong>{{ publishedProjectsCount() }} projects · {{ publishedPostsCount() }} posts</strong>
+                <strong>
+                  {{ publishedProjectsCount() }} projects · {{ publishedTechCount() }} tech · {{ publishedTravelCount() }} travel
+                </strong>
               </div>
               <div class="stat-box">
                 <span class="stat-label">Knowledge Sources</span>
@@ -386,7 +501,7 @@ import { OwnerAuthService } from '../services/owner-auth.service';
               </div>
             </div>
 
-            <div class="form-row three-col">
+            <div class="form-row four-col">
               <label class="checkbox-label">
                 <input type="checkbox" [(ngModel)]="limitsDraft.enabled" />
                 <span>Zeno Enabled</span>
@@ -399,7 +514,20 @@ import { OwnerAuthService } from '../services/owner-auth.service';
                 <span>Hourly / Visitor</span>
                 <input type="number" [(ngModel)]="limitsDraft.hourlyPerVisitorLimit" />
               </label>
+              <label>
+                <span>Daily / Visitor</span>
+                <input type="number" [(ngModel)]="limitsDraft.dailyPerVisitorLimit" />
+              </label>
             </div>
+
+            <label class="form-row">
+              <span>Pause Message (shown when kill-switch is active)</span>
+              <input
+                type="text"
+                [(ngModel)]="limitsDraft.pauseMessage"
+                placeholder="Zeno is resting until next month to stay within budget."
+              />
+            </label>
 
             <div class="editor-actions">
               <button type="button" class="btn primary" (click)="saveLimits()" [disabled]="saving()">
@@ -460,12 +588,12 @@ import { OwnerAuthService } from '../services/owner-auth.service';
 
     .cms-grid {
       display: grid;
-      grid-template-columns: 270px 1fr;
+      grid-template-columns: 300px 1fr;
       gap: 1.15rem;
       align-items: start;
     }
 
-    @media (max-width: 900px) {
+    @media (max-width: 960px) {
       .cms-grid {
         grid-template-columns: 1fr;
       }
@@ -480,17 +608,18 @@ import { OwnerAuthService } from '../services/owner-auth.service';
 
     .mode-switch {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.35rem;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.3rem;
     }
 
     .subtab {
-      padding: 0.45rem 0.5rem;
+      padding: 0.45rem 0.35rem;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border-subtle);
       background: var(--bg-base);
-      font-size: 0.8rem;
+      font-size: 0.74rem;
       cursor: pointer;
+      color: var(--text-secondary);
     }
 
     .subtab.active {
@@ -500,8 +629,39 @@ import { OwnerAuthService } from '../services/owner-auth.service';
       font-weight: 600;
     }
 
-    .new-btn {
+    .sidebar-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .new-btn,
+    .seed-btn {
       width: 100%;
+    }
+
+    .status-filter {
+      display: flex;
+      gap: 0.3rem;
+    }
+
+    .mini-pill {
+      flex: 1;
+      padding: 0.25rem 0.4rem;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-base);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      text-transform: capitalize;
+      cursor: pointer;
+    }
+
+    .mini-pill.active {
+      border-color: var(--accent-bright);
+      color: var(--accent-bright);
+      background: var(--accent-muted);
     }
 
     .item-list {
@@ -510,6 +670,13 @@ import { OwnerAuthService } from '../services/owner-auth.service';
       gap: 0.35rem;
       max-height: 520px;
       overflow-y: auto;
+    }
+
+    .empty-list {
+      margin: 0.5rem 0;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      text-align: center;
     }
 
     .item-row {
@@ -521,7 +688,7 @@ import { OwnerAuthService } from '../services/owner-auth.service';
       cursor: pointer;
       display: flex;
       flex-direction: column;
-      gap: 0.15rem;
+      gap: 0.2rem;
     }
 
     .item-row.selected,
@@ -533,12 +700,41 @@ import { OwnerAuthService } from '../services/owner-auth.service';
     .item-title {
       font-size: 0.86rem;
       font-weight: 500;
+      color: var(--text-primary);
     }
 
     .item-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
       font-family: var(--font-mono);
       font-size: 0.7rem;
       color: var(--text-secondary);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--warning);
+    }
+
+    .status-dot.live {
+      background: var(--accent-bright);
+    }
+
+    .editor-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .editor-banner h2 {
+      margin: 0.25rem 0 0;
+      font-size: 1.2rem;
     }
 
     .editor-pane,
@@ -567,9 +763,16 @@ import { OwnerAuthService } from '../services/owner-auth.service';
       gap: 0.85rem;
     }
 
-    @media (max-width: 720px) {
+    .four-col {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.85rem;
+    }
+
+    @media (max-width: 760px) {
       .two-col,
-      .three-col {
+      .three-col,
+      .four-col {
         grid-template-columns: 1fr;
       }
     }
@@ -710,6 +913,7 @@ import { OwnerAuthService } from '../services/owner-auth.service';
 
     .left-actions {
       display: flex;
+      flex-wrap: wrap;
       gap: 0.55rem;
     }
 
@@ -784,8 +988,11 @@ export class AdminShellComponent implements OnInit {
   private readonly router = inject(Router);
   readonly markdown = inject(MarkdownService);
 
+  readonly statusFilters: StatusFilter[] = ['all', 'published', 'draft'];
+
   readonly activeTab = signal<'content' | 'knowledge'>('content');
-  readonly editorType = signal<'journal' | 'project'>('journal');
+  readonly editorType = signal<EditorStream>('tech');
+  readonly statusFilter = signal<StatusFilter>('all');
   readonly toast = signal<string | null>(null);
   readonly saving = signal(false);
   readonly uploadingMedia = signal(false);
@@ -796,12 +1003,33 @@ export class AdminShellComponent implements OnInit {
   readonly posts = signal<JournalPostItem[]>([]);
   readonly projects = signal<ProjectItem[]>([]);
   readonly knowledgeSources = signal<KnowledgeSourceItem[]>([]);
-  readonly selectedPost = signal<JournalPostItem>(this.emptyPost());
+  readonly selectedPost = signal<JournalPostItem>(this.emptyPost('tech'));
   readonly selectedProject = signal<ProjectItem>(this.emptyProject());
   readonly linkedInFileName = signal<string | null>(null);
   readonly linkedInStatus = signal<string | null>(null);
 
-  postDraft: JournalPostItem = this.emptyPost();
+  readonly techPosts = computed(() =>
+    this.posts().filter((p) => p.category === 'tech' || p.category === 'engineering')
+  );
+
+  readonly travelPosts = computed(() =>
+    this.posts().filter((p) => p.category === 'travel')
+  );
+
+  readonly visibleJournalPosts = computed(() => {
+    const base = this.editorType() === 'travel' ? this.travelPosts() : this.techPosts();
+    const filter = this.statusFilter();
+    if (filter === 'all') return base;
+    return base.filter((p) => p.status === filter);
+  });
+
+  readonly visibleProjects = computed(() => {
+    const filter = this.statusFilter();
+    if (filter === 'all') return this.projects();
+    return this.projects().filter((p) => p.status === filter);
+  });
+
+  postDraft: JournalPostItem = this.emptyPost('tech');
   postTagsCsv = '';
   postGallery: GalleryPhoto[] = [];
   tripMetaDraft: {
@@ -816,7 +1044,7 @@ export class AdminShellComponent implements OnInit {
   projectDraft: ProjectItem = this.emptyProject();
   projectTechCsv = '';
 
-  personaTitle = 'Dylan Perry — Persona & Core Bio';
+  personaTitle = DEFAULT_ZENO_PERSONA_TITLE;
   personaText = '';
   linkedInPdfBase64: string | null = null;
   linkedInRawText = '';
@@ -832,29 +1060,53 @@ export class AdminShellComponent implements OnInit {
     await this.reloadAll();
   }
 
+  newEntryLabel(): string {
+    const type = this.editorType();
+    if (type === 'tech') return 'Tech Journal Entry';
+    if (type === 'travel') return 'Travel Entry';
+    return 'Project';
+  }
+
   publishedProjectsCount(): number {
     return this.projects().filter((p) => p.status === 'published').length;
   }
 
-  publishedPostsCount(): number {
-    return this.posts().filter((p) => p.status === 'published').length;
+  publishedTechCount(): number {
+    return this.techPosts().filter((p) => p.status === 'published').length;
   }
 
-  switchEditorType(type: 'journal' | 'project'): void {
+  publishedTravelCount(): number {
+    return this.travelPosts().filter((p) => p.status === 'published').length;
+  }
+
+  switchEditorType(type: EditorStream): void {
     this.editorType.set(type);
+    if (type === 'tech') {
+      const first = this.techPosts()[0];
+      this.selectPost(first ?? this.emptyPost('tech'));
+    } else if (type === 'travel') {
+      const first = this.travelPosts()[0];
+      this.selectPost(first ?? this.emptyPost('travel'));
+    } else {
+      const first = this.projects()[0];
+      this.selectProject(first ?? this.emptyProject());
+    }
   }
 
   createNewEntry(): void {
-    if (this.editorType() === 'journal') {
-      this.selectPost(this.emptyPost());
-    } else {
+    const type = this.editorType();
+    if (type === 'project') {
       this.selectProject(this.emptyProject());
+    } else {
+      this.selectPost(this.emptyPost(type));
     }
   }
 
   selectPost(post: JournalPostItem): void {
+    const normalizedCategory: JournalPostItem['category'] =
+      post.category === 'engineering' ? 'tech' : post.category;
     this.selectedPost.set(post);
-    this.postDraft = { ...post };
+    this.postDraft = { ...post, category: normalizedCategory };
     this.postTagsCsv = (post.tags ?? []).join(', ');
     this.postGallery = (post.gallery ?? []).map((g) => ({ ...g }));
     this.tripMetaDraft = { ...(post.tripMeta ?? {}) };
@@ -887,7 +1139,7 @@ export class AdminShellComponent implements OnInit {
 
     this.saving.set(true);
     try {
-      const cleanedTripMeta = this.buildTripMeta();
+      const cleanedTripMeta = this.postDraft.category === 'travel' ? this.buildTripMeta() : null;
       const toSave: JournalPostItem = {
         ...this.postDraft,
         slug: this.slugify(this.postDraft.slug),
@@ -899,14 +1151,15 @@ export class AdminShellComponent implements OnInit {
       const id = await this.content.saveJournalPost(toSave);
       this.postDraft.id = id;
       this.postDraft.status = status;
+      this.editorType.set(toSave.category === 'travel' ? 'travel' : 'tech');
       await this.reloadAll();
       this.showToast(
         status === 'published'
-          ? 'Journal post published (Zeno auto-indexing triggered).'
+          ? 'Journal entry published (Zeno auto-indexing triggered).'
           : 'Journal draft saved.'
       );
     } catch (err: unknown) {
-      this.showToast(err instanceof Error ? err.message : 'Failed to save journal post.');
+      this.showToast(err instanceof Error ? err.message : 'Failed to save journal entry.');
     } finally {
       this.saving.set(false);
     }
@@ -916,10 +1169,11 @@ export class AdminShellComponent implements OnInit {
     if (!this.postDraft.id) return;
     this.saving.set(true);
     try {
+      const stream = this.editorType() === 'travel' ? 'travel' : 'tech';
       await this.content.deleteJournalPost(this.postDraft.id);
-      this.selectPost(this.emptyPost());
+      this.selectPost(this.emptyPost(stream));
       await this.reloadAll();
-      this.showToast('Journal post deleted.');
+      this.showToast('Journal entry deleted.');
     } finally {
       this.saving.set(false);
     }
@@ -928,7 +1182,11 @@ export class AdminShellComponent implements OnInit {
   async saveCurrentProject(status: 'draft' | 'published'): Promise<void> {
     this.syncProjectSlug();
     if (!this.projectDraft.title.trim() || !this.projectDraft.slug.trim()) {
-      this.showToast('Title and slug are required.');
+      this.showToast('Project title and slug are required.');
+      return;
+    }
+    if (!this.projectDraft.summary.trim()) {
+      this.showToast('Project summary is required.');
       return;
     }
 
@@ -937,6 +1195,7 @@ export class AdminShellComponent implements OnInit {
       const toSave: ProjectItem = {
         ...this.projectDraft,
         slug: this.slugify(this.projectDraft.slug),
+        summary: this.projectDraft.summary.trim(),
         status,
         techStack: this.parseCsv(this.projectTechCsv),
       };
@@ -969,6 +1228,23 @@ export class AdminShellComponent implements OnInit {
     }
   }
 
+  async seedProjects(): Promise<void> {
+    this.saving.set(true);
+    try {
+      const created = await this.content.seedStarterProjects(SEED_PROJECTS);
+      await this.reloadAll();
+      this.showToast(
+        created > 0
+          ? `Seeded ${created} project(s) from your profile (Zeno auto-indexing triggered).`
+          : 'All starter projects already exist in Firestore.'
+      );
+    } catch (err: unknown) {
+      this.showToast(err instanceof Error ? err.message : 'Failed to seed projects.');
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
   onDragOver(event: DragEvent): void {
     event.preventDefault();
     this.isDragging.set(true);
@@ -995,13 +1271,19 @@ export class AdminShellComponent implements OnInit {
     this.postGallery.splice(index, 1);
   }
 
+  loadDefaultPersona(): void {
+    this.personaTitle = DEFAULT_ZENO_PERSONA_TITLE;
+    this.personaText = DEFAULT_ZENO_PERSONA_TEXT;
+    this.showToast('Loaded profile defaults into the editor — click "Save & Auto-Index" to publish.');
+  }
+
   async savePersona(): Promise<void> {
     this.saving.set(true);
     try {
       await this.content.saveKnowledgeSource({
         id: 'persona',
         type: 'persona',
-        title: this.personaTitle.trim() || 'Dylan Perry — Persona & FAQ',
+        title: this.personaTitle.trim() || DEFAULT_ZENO_PERSONA_TITLE,
         rawText: this.personaText,
       });
       await this.reloadAll();
@@ -1094,6 +1376,9 @@ export class AdminShellComponent implements OnInit {
       if (persona) {
         this.personaTitle = persona.title;
         this.personaText = persona.rawText;
+      } else if (!this.personaText) {
+        this.personaTitle = DEFAULT_ZENO_PERSONA_TITLE;
+        this.personaText = DEFAULT_ZENO_PERSONA_TEXT;
       }
     } catch {
       // Allow UI to render cleanly even if collections are empty
@@ -1120,7 +1405,7 @@ export class AdminShellComponent implements OnInit {
           this.postGallery.push({ url, caption: '', location: this.tripMetaDraft.country || '' });
         }
       }
-      this.showToast(`Uploaded ${files.length} image(s) to Cloud Storage.`);
+      this.showToast(`Stripped EXIF/GPS & uploaded ${files.length} image(s) to Cloud Storage.`);
     } catch (err: unknown) {
       this.showToast(err instanceof Error ? err.message : 'Upload failed.');
     } finally {
@@ -1152,16 +1437,31 @@ export class AdminShellComponent implements OnInit {
     return out;
   }
 
-  private emptyPost(): JournalPostItem {
+  private parseCsv(csv: string): string[] {
+    return csv
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+
+  private slugify(input: string): string {
+    return input
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
+  private emptyPost(category: 'tech' | 'travel'): JournalPostItem {
     return {
       slug: '',
       title: '',
       subtitle: '',
-      category: 'travel',
+      category,
       tags: [],
       bodyMarkdown: '',
-      coverImageUrl: '',
-      gallery: [],
+      coverImageUrl: null,
+      gallery: null,
       tripMeta: null,
       status: 'draft',
     };
@@ -1174,34 +1474,21 @@ export class AdminShellComponent implements OnInit {
       summary: '',
       bodyMarkdown: '',
       techStack: [],
-      repoUrl: '',
-      liveUrl: '',
-      coverImageUrl: '',
+      repoUrl: null,
+      liveUrl: null,
+      coverImageUrl: null,
       featured: false,
       status: 'draft',
       year: new Date().getFullYear(),
     };
   }
 
-  private parseCsv(csv: string): string[] {
-    return csv
-      .split(',')
-      .map((v) => v.trim())
-      .filter(Boolean);
-  }
-
-  private slugify(input: string): string {
-    return input
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '');
-  }
-
-  private showToast(msg: string): void {
-    this.toast.set(msg);
+  private showToast(message: string): void {
+    this.toast.set(message);
     setTimeout(() => {
-      if (this.toast() === msg) this.toast.set(null);
-    }, 4500);
+      if (this.toast() === message) {
+        this.toast.set(null);
+      }
+    }, 5000);
   }
 }

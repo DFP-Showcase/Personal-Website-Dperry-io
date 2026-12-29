@@ -52,7 +52,7 @@ rules_version = '2';
 //     - slug: string (required, 1..120 chars, lowercase kebab-case) - URL slug
 //     - title: string (required, 1..200 chars) - Post title
 //     - subtitle: string (required, 0..500 chars) - Editorial subtitle
-//     - category: string (required, 'travel' | 'life' | 'engineering')
+//     - category: string (required, 'travel' | 'tech' | 'engineering' | 'life')
 //     - tags: list<string> (required, max 30 items) - Topic tags
 //     - bodyMarkdown: string (required, 0..300000 chars) - Editorial markdown
 //     - coverImageUrl: string | null (optional, http(s) URL <= 2048 chars or empty)
@@ -291,7 +291,7 @@ service cloud.firestore {
         && isValidSlug(data.slug)
         && isValidString(data.title, 1, 200)
         && isValidString(data.subtitle, 0, 500)
-        && data.category in ['travel', 'life', 'engineering']
+        && data.category in ['travel', 'tech', 'engineering', 'life']
         && isValidList(data.tags, 30)
         && (data.tags.size() == 0 || isValidString(data.tags[0], 1, 50))
         && isValidString(data.bodyMarkdown, 0, 300000)
