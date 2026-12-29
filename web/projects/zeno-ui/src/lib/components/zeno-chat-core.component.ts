@@ -39,7 +39,7 @@ const STARTER_PROMPTS = [
         @if (zeno.messages().length === 0) {
           <div class="empty-state">
             <div class="zeno-mark" aria-hidden="true">Z</div>
-            <h2 class="empty-title">Ask Zeno anything about Dylan</h2>
+            <h2 class="empty-title">Ask anything about Dylan</h2>
             <p class="empty-sub">
               I’m Dylan’s AI guide—named after Zeno of Citium—grounded in his engineering work, tech journal, and travel stories.
             </p>
@@ -137,7 +137,7 @@ const STARTER_PROMPTS = [
           [(ngModel)]="draft"
           (keydown)="onKeydown($event)"
           [disabled]="zeno.isThinking()"
-          placeholder="Ask about AI engineering, projects, travel, Stoicism..."
+          placeholder="Ask anything about Dylan"
           aria-label="Message Zeno"
         ></textarea>
         <button
