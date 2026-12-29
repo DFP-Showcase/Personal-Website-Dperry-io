@@ -353,6 +353,17 @@ type StatusFilter = 'all' | 'published' | 'draft';
                 <input type="text" [(ngModel)]="projectDraft.summary" placeholder="One-sentence summary of what this project does" />
               </label>
 
+              <div class="form-row two-col">
+                <label>
+                  <span>Languages (comma-separated)</span>
+                  <input type="text" [(ngModel)]="projectLanguagesCsv" placeholder="TypeScript, Swift, Python" />
+                </label>
+                <label>
+                  <span>Platforms (comma-separated)</span>
+                  <input type="text" [(ngModel)]="projectPlatformsCsv" placeholder="iOS, Android, Web, Firebase, AWS" />
+                </label>
+              </div>
+
               <div class="form-row three-col">
                 <label>
                   <span>Tech Stack (comma-separated)</span>
@@ -1051,6 +1062,8 @@ export class AdminShellComponent implements OnInit {
   } = {};
 
   projectDraft: ProjectItem = this.emptyProject();
+  projectLanguagesCsv = '';
+  projectPlatformsCsv = '';
   projectTechCsv = '';
 
   personaTitle = DEFAULT_ZENO_PERSONA_TITLE;
@@ -1124,6 +1137,8 @@ export class AdminShellComponent implements OnInit {
   selectProject(project: ProjectItem): void {
     this.selectedProject.set(project);
     this.projectDraft = { ...project };
+    this.projectLanguagesCsv = (project.languages ?? []).join(', ');
+    this.projectPlatformsCsv = (project.platforms ?? []).join(', ');
     this.projectTechCsv = (project.techStack ?? []).join(', ');
   }
 
@@ -1206,6 +1221,8 @@ export class AdminShellComponent implements OnInit {
         slug: this.slugify(this.projectDraft.slug),
         summary: this.projectDraft.summary.trim(),
         status,
+        languages: this.parseCsv(this.projectLanguagesCsv),
+        platforms: this.parseCsv(this.projectPlatformsCsv),
         techStack: this.parseCsv(this.projectTechCsv),
       };
       const id = await this.content.saveProject(toSave);

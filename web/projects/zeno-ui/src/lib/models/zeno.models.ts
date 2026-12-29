@@ -1,14 +1,25 @@
+export interface ZenoProjectCardData {
+  slug: string;
+  title: string;
+  summary: string;
+  languages: string[];
+  platforms: string[];
+  techStack?: string[];
+  year?: number;
+  repoUrl?: string;
+  liveUrl?: string;
+}
+
 export type ZenoWidgetBlock =
   | {
       type: 'project_card';
+      data: ZenoProjectCardData;
+    }
+  | {
+      type: 'project_carousel';
       data: {
-        slug: string;
         title: string;
-        summary: string;
-        techStack: string[];
-        year: number;
-        repoUrl?: string;
-        liveUrl?: string;
+        projects: ZenoProjectCardData[];
       };
     }
   | {
@@ -141,6 +152,8 @@ export interface ProjectItem {
   title: string;
   summary: string;
   bodyMarkdown: string;
+  languages?: string[];
+  platforms?: string[];
   techStack: string[];
   repoUrl?: string | null;
   liveUrl?: string | null;

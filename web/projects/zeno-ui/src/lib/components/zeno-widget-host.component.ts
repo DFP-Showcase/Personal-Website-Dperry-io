@@ -4,6 +4,7 @@ import { ZenoCareerTimelineComponent } from '../widgets/zeno-career-timeline.com
 import { ZenoComparisonTableComponent } from '../widgets/zeno-comparison-table.component';
 import { ZenoPhotoCarouselComponent } from '../widgets/zeno-photo-carousel.component';
 import { ZenoProjectCardComponent } from '../widgets/zeno-project-card.component';
+import { ZenoProjectCarouselComponent } from '../widgets/zeno-project-carousel.component';
 import { ZenoSkillsChartComponent } from '../widgets/zeno-skills-chart.component';
 import { ZenoTripCardComponent } from '../widgets/zeno-trip-card.component';
 import { ZenoTripMapComponent } from '../widgets/zeno-trip-map.component';
@@ -13,6 +14,7 @@ import { ZenoTripMapComponent } from '../widgets/zeno-trip-map.component';
   standalone: true,
   imports: [
     ZenoProjectCardComponent,
+    ZenoProjectCarouselComponent,
     ZenoTripCardComponent,
     ZenoTripMapComponent,
     ZenoPhotoCarouselComponent,
@@ -24,6 +26,12 @@ import { ZenoTripMapComponent } from '../widgets/zeno-trip-map.component';
     @switch (widget.type) {
       @case ('project_card') {
         <lib-zeno-project-card
+          [data]="widget.data"
+          (navigateToContent)="navigateToContent.emit($event)"
+        />
+      }
+      @case ('project_carousel') {
+        <lib-zeno-project-carousel
           [data]="widget.data"
           (navigateToContent)="navigateToContent.emit($event)"
         />

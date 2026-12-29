@@ -24,9 +24,22 @@ import { ContentService } from '../services/content.service';
             <h1>{{ p.title }}</h1>
             <p class="summary">{{ p.summary }}</p>
 
-            <div class="stack">
-              @for (tech of p.techStack; track tech) {
-                <span class="pill">{{ tech }}</span>
+            <div class="meta-groups">
+              @if ((p.languages?.length ?? 0) > 0) {
+                <div class="stack">
+                  <span class="meta-label">Languages</span>
+                  @for (lang of p.languages ?? []; track lang) {
+                    <span class="pill">{{ lang }}</span>
+                  }
+                </div>
+              }
+              @if ((p.platforms?.length ?? 0) > 0) {
+                <div class="stack">
+                  <span class="meta-label">Platforms</span>
+                  @for (platform of p.platforms ?? []; track platform) {
+                    <span class="pill accent">{{ platform }}</span>
+                  }
+                </div>
               }
             </div>
 
@@ -98,11 +111,27 @@ import { ContentService } from '../services/content.service';
       color: var(--text-secondary);
     }
 
+    .meta-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .meta-label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      align-self: center;
+      margin-right: 0.2rem;
+    }
+
     .stack {
       display: flex;
       flex-wrap: wrap;
       gap: 0.4rem;
-      margin-bottom: 1.25rem;
     }
 
     .links {

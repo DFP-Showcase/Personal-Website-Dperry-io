@@ -1,31 +1,53 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import type { ZenoNavigationEvent, ZenoWidgetBlock } from '../models/zeno.models';
-
-type ProjectCardData = Extract<ZenoWidgetBlock, { type: 'project_card' }>['data'];
+import type { ZenoNavigationEvent, ZenoProjectCardData } from '../models/zeno.models';
 
 @Component({
   selector: 'lib-zeno-project-card',
   standalone: true,
   template: `
-    <article class="project-card" (click)="openProject()" role="button" tabindex="0" (keydown.enter)="openProject()">
+    <article
+      class="project-card"
+      (click)="openProject()"
+      role="button"
+      tabindex="0"
+      (keydown.enter)="openProject()"
+    >
       <div class="card-top">
         <span class="badge-type">PROJECT</span>
-        <span class="year-mono">{{ data.year }}</span>
+        @if (data.year) {
+          <span class="year-mono">{{ data.year }}</span>
+        }
       </div>
 
       <h4 class="title">{{ data.title }}</h4>
       <p class="summary">{{ data.summary }}</p>
 
-      @if (data.techStack.length > 0) {
-        <div class="tech-list">
-          @for (tech of data.techStack; track tech) {
-            <span class="tech-pill">{{ tech }}</span>
-          }
-        </div>
-      }
+      <div class="meta-groups">
+        @if (displayLanguages().length > 0) {
+          <div class="meta-row">
+            <span class="meta-label">Languages</span>
+            <div class="pill-list">
+              @for (lang of displayLanguages(); track lang) {
+                <span class="lang-pill">{{ lang }}</span>
+              }
+            </div>
+          </div>
+        }
+
+        @if (displayPlatforms().length > 0) {
+          <div class="meta-row">
+            <span class="meta-label">Platforms</span>
+            <div class="pill-list">
+              @for (platform of displayPlatforms(); track platform) {
+                <span class="platform-pill">{{ platform }}</span>
+              }
+            </div>
+          </div>
+        }
+      </div>
 
       <div class="card-footer">
-        <span class="read-link">View case study →</span>
+        <span class="read-link">View project →</span>
         <div class="ext-links" (click)="$event.stopPropagation()">
           @if (data.repoUrl) {
             <a [href]="data.repoUrl" target="_blank" rel="noopener noreferrer" class="ext-btn">GitHub ↗</a>
@@ -85,27 +107,59 @@ type ProjectCardData = Extract<ZenoWidgetBlock, { type: 'project_card' }>['data'
     }
 
     .summary {
-      margin: 0 0 0.8rem;
+      margin: 0 0 0.85rem;
       font-size: 0.88rem;
       color: var(--text-secondary);
       line-height: 1.5;
     }
 
-    .tech-list {
+    .meta-groups {
       display: flex;
-      flex-wrap: wrap;
-      gap: 0.35rem;
+      flex-direction: column;
+      gap: 0.5rem;
       margin-bottom: 0.85rem;
     }
 
-    .tech-pill {
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .meta-label {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      min-width: 72px;
+    }
+
+    .pill-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.32rem;
+    }
+
+    .lang-pill,
+    .platform-pill {
       font-family: var(--font-mono);
       font-size: 0.72rem;
       padding: 0.16rem 0.5rem;
       border-radius: var(--radius-sm);
+    }
+
+    .lang-pill {
       background: var(--bg-base);
       border: 1px solid var(--border-subtle);
-      color: var(--text-secondary);
+      color: var(--text-primary);
+    }
+
+    .platform-pill {
+      background: var(--accent-muted);
+      border: 1px solid var(--accent-primary);
+      color: var(--accent-bright);
     }
 
     .card-footer {
@@ -153,8 +207,19 @@ type ProjectCardData = Extract<ZenoWidgetBlock, { type: 'project_card' }>['data'
   `,
 })
 export class ZenoProjectCardComponent {
-  @Input({ required: true }) data!: ProjectCardData;
+  @Input({ required: true }) data!: ZenoProjectCardData;
   @Output() navigateToContent = new EventEmitter<ZenoNavigationEvent>();
+
+  displayLanguages(): string[] {
+    if (Array.isArray(this.data?.languages) && this.data.languages.length > 0) {
+      return this.data.languages;
+    }
+    return this.data?.techStack ?? [];
+  }
+
+  displayPlatforms(): string[] {
+    return Array.isArray(this.data?.platforms) ? this.data.platforms : [];
+  }
 
   openProject(): void {
     if (this.data?.slug) {

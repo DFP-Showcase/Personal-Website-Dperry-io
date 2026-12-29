@@ -119,9 +119,11 @@ export const SEED_PROJECTS: ProjectItem[] = [
     slug: 'personal-website-dperry-io',
     title: 'dperry.io & Zeno',
     summary:
-      'Personal portfolio, dual Tech & Travel journals, Admin CMS, and Zeno Generative UI assistant on Firebase.',
+      'Personal engineering portfolio, dual Tech Projects & Travel journals, private Admin CMS, and Zeno—an interactive Generative UI AI guide powered by Firebase Genkit, Vertex AI, and Firestore Vector Search, plus an installable standalone PWA.',
     bodyMarkdown:
       'Built as an Angular multi-project workspace (`zeno-ui` shared library, main `portal`, and standalone `zeno-pwa`) backed by Firebase Functions v2, Genkit, Vertex AI Gemini, and native Firestore vector search with automatic RAG indexing and a 4-layer billing circuit breaker.',
+    languages: ['TypeScript', 'HTML', 'CSS'],
+    platforms: ['Web', 'PWA', 'Firebase', 'Google Cloud'],
     techStack: ['Angular', 'TypeScript', 'Firebase', 'Genkit', 'Vertex AI', 'Firestore Vector Search'],
     repoUrl: 'https://github.com/DFP-Showcase/Personal-Website-Dperry-io',
     liveUrl: 'https://dperry.io',
@@ -135,9 +137,11 @@ export const SEED_PROJECTS: ProjectItem[] = [
     slug: 'albatross-league-app',
     title: 'The Albatross League App',
     summary:
-      'Cross-platform mobile app and admin tools for an indoor simulator golf league.',
+      'Cross-platform mobile app and admin web portal for managing indoor simulator golf league play, standings, and scoring.',
     bodyMarkdown:
       'A spec-driven React Native (Expo) and TypeScript mobile app with shared scoring logic, an admin web portal, and Firebase backend (Firestore, Auth, Cloud Functions, Hosting) built for managing indoor simulator golf league play, standings, and scoring.',
+    languages: ['TypeScript', 'JavaScript'],
+    platforms: ['iOS', 'Android', 'Web', 'Firebase'],
     techStack: ['React Native', 'Expo', 'TypeScript', 'Firebase', 'Cloud Functions', 'EAS Build'],
     repoUrl: null,
     liveUrl: null,
@@ -151,9 +155,11 @@ export const SEED_PROJECTS: ProjectItem[] = [
     slug: 'personal-wisdom',
     title: 'Personal Wisdom',
     summary:
-      'Native iOS companion that turns Kindle highlights and margin notes into grounded, cited AI conversations.',
+      'Private native iOS companion that syncs Kindle highlights and personal margin notes via Readwise into Firestore Vector Search for grounded, verbatim-cited AI conversations.',
     bodyMarkdown:
       'Personal Wisdom syncs Amazon Kindle highlights and personal margin notes via Readwise into a Cloud Firestore vector store (`gemini-embedding-2`) and powers a SwiftUI companion app with a Firebase Genkit agent, verbatim citation verification, a 7-card daily review deck, and a searchable library browser.',
+    languages: ['Swift', 'TypeScript', 'JavaScript', 'Shell'],
+    platforms: ['iOS', 'Firebase', 'Google Cloud'],
     techStack: ['Swift', 'SwiftUI', 'Firebase Genkit', 'Gemini', 'Firestore Vector Search', 'Readwise'],
     repoUrl: null,
     liveUrl: null,
@@ -165,11 +171,13 @@ export const SEED_PROJECTS: ProjectItem[] = [
   {
     id: 'dfperry-me',
     slug: 'dfperry-me',
-    title: 'dfperry.me (AWS Edition)',
+    title: 'dfperry.me',
     summary:
-      'AWS Amplify Gen 2 personal site with Java 25 / Spring Boot 4 SnapStart Lambdas and Zeno on Amazon Bedrock.',
+      'AWS-hosted personal website featuring a journal, project gallery, Admin CMS, and Zeno running on a Java 25 / Spring Boot 4 SnapStart Lambda with Amazon Bedrock.',
     bodyMarkdown:
       'An AWS counterpart built spec-first with Angular, Amplify Gen 2 (Cognito + MFA, AppSync, DynamoDB, S3 + CloudFront CDN), custom CDK stacks, and a Java 25 / Spring Boot 4 Lambda running Zeno on Amazon Bedrock with Titan embeddings and automated safety evals.',
+    languages: ['TypeScript', 'Java', 'SCSS', 'HTML', 'JavaScript'],
+    platforms: ['Web', 'AWS'],
     techStack: ['Angular', 'TypeScript', 'AWS Amplify', 'Java 25', 'Spring Boot 4', 'Amazon Bedrock'],
     repoUrl: null,
     liveUrl: 'https://dfperry.me',
@@ -183,9 +191,11 @@ export const SEED_PROJECTS: ProjectItem[] = [
     slug: 'albatross-caddy',
     title: 'Albatross Caddy',
     summary:
-      'Angular web companion for golf round tracking and caddy utilities.',
+      'Installable Angular Progressive Web App for tracking golf rounds, performance notes, and on-course caddy utilities.',
     bodyMarkdown:
-      'An open-source Angular 19 web application built to track golf performance, rounds, and league stats with a clean component architecture.',
+      'An open-source Angular 19 Progressive Web App built to track golf performance, rounds, and league stats with a clean component architecture.',
+    languages: ['TypeScript', 'HTML', 'CSS', 'JavaScript'],
+    platforms: ['Web', 'PWA'],
     techStack: ['Angular', 'TypeScript', 'HTML', 'CSS'],
     repoUrl: 'https://github.com/DFP-Showcase/albatross-caddy',
     liveUrl: null,
@@ -197,11 +207,13 @@ export const SEED_PROJECTS: ProjectItem[] = [
   {
     id: 'ai-trading',
     slug: 'ai-trading',
-    title: 'AI Trading (Mock Paper Portfolio)',
+    title: 'AI Trading',
     summary:
-      'Simulated, serverless paper-trading experiment blending price momentum with LLM-scored news sentiment.',
+      'Simulated, serverless paper-trading experiment on AWS Lambda that combines price momentum signals with LLM-scored news sentiment (learning project; no real money traded).',
     bodyMarkdown:
       'A serverless learning project in Python — not an investment product, with no real money traded. Evaluates simulated portfolio allocation by combining price momentum signals with LLM-classified news sentiment in a scheduled cloud workflow.',
+    languages: ['Python', 'JavaScript'],
+    platforms: ['AWS'],
     techStack: ['Python', 'AWS Lambda', 'Amazon Bedrock', 'DynamoDB'],
     repoUrl: null,
     liveUrl: null,
@@ -215,9 +227,11 @@ export const SEED_PROJECTS: ProjectItem[] = [
     slug: 'aitinerary',
     title: 'AITinerary',
     summary:
-      'Native iOS Swift application exploring AI-assisted travel itinerary planning.',
+      'Native iOS Swift application backed by Firebase exploring AI-assisted travel itinerary planning and trip organization.',
     bodyMarkdown:
       'An iOS Swift application integrated with Firebase exploring structured, AI-assisted trip planning and itinerary organization for travel adventures.',
+    languages: ['Swift'],
+    platforms: ['iOS', 'Firebase'],
     techStack: ['Swift', 'SwiftUI', 'iOS', 'Firebase'],
     repoUrl: null,
     liveUrl: null,
@@ -230,9 +244,11 @@ export const SEED_PROJECTS: ProjectItem[] = [
     id: 'lifes-lessons-blog',
     slug: 'lifes-lessons-blog',
     title: "Life's Lessons",
-    summary: 'A custom React + TypeScript blog site Dylan built for his mom.',
-    bodyMarkdown: "Life's Lessons is a custom React, TypeScript, and Vite blog site Dylan built for his mom.",
-    techStack: ['React', 'TypeScript', 'Vite'],
+    summary: "Custom React and TypeScript editorial blog built on AWS Amplify for Dylan's mom (lifes-lessons.com).",
+    bodyMarkdown: "Life's Lessons is a custom React, TypeScript, and Vite editorial blog built on AWS Amplify for Dylan's mom.",
+    languages: ['TypeScript', 'CSS', 'JavaScript', 'HTML'],
+    platforms: ['Web', 'AWS'],
+    techStack: ['React', 'TypeScript', 'Vite', 'AWS Amplify'],
     repoUrl: null,
     liveUrl: 'https://lifes-lessons.com',
     coverImageUrl: null,

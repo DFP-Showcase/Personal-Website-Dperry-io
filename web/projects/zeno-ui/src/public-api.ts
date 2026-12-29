@@ -5,6 +5,7 @@ export * from './lib/services/zeno.service';
 export * from './lib/components/zeno-chat-core.component';
 export * from './lib/components/zeno-widget-host.component';
 export * from './lib/widgets/zeno-project-card.component';
+export * from './lib/widgets/zeno-project-carousel.component';
 export * from './lib/widgets/zeno-trip-card.component';
 export * from './lib/widgets/zeno-trip-map.component';
 export * from './lib/widgets/zeno-photo-carousel.component';

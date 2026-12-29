@@ -35,6 +35,8 @@ rules_version = '2';
 //     - title: string (required, 1..200 chars) - Project title
 //     - summary: string (required, 1..1000 chars) - Short summary
 //     - bodyMarkdown: string (required, 0..200000 chars) - Markdown content
+//     - languages: list<string> | null (optional, max 20 items) - Programming languages
+//     - platforms: list<string> | null (optional, max 20 items) - Target platforms (iOS, AWS, Firebase, Web, etc.)
 //     - techStack: list<string> (required, max 30 items) - Tech tags
 //     - repoUrl: string | null (optional, http(s) URL <= 2048 chars or empty)
 //     - liveUrl: string | null (optional, http(s) URL <= 2048 chars or empty)
@@ -222,6 +224,8 @@ service cloud.firestore {
           'title',
           'summary',
           'bodyMarkdown',
+          'languages',
+          'platforms',
           'techStack',
           'repoUrl',
           'liveUrl',
@@ -237,6 +241,8 @@ service cloud.firestore {
           'title',
           'summary',
           'bodyMarkdown',
+          'languages',
+          'platforms',
           'techStack',
           'featured',
           'status',
@@ -247,6 +253,8 @@ service cloud.firestore {
         && isValidString(data.title, 1, 200)
         && isValidString(data.summary, 1, 1000)
         && isValidString(data.bodyMarkdown, 0, 200000)
+        && (!('languages' in data) || data.languages == null || (isValidList(data.languages, 20) && (data.languages.size() == 0 || isValidString(data.languages[0], 1, 60))))
+        && (!('platforms' in data) || data.platforms == null || (isValidList(data.platforms, 20) && (data.platforms.size() == 0 || isValidString(data.platforms[0], 1, 60))))
         && isValidList(data.techStack, 30)
         && (data.techStack.size() == 0 || isValidString(data.techStack[0], 1, 60))
         && isValidOptionalUrl(data, 'repoUrl')
