@@ -1,7 +1,7 @@
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { enableFirebaseTelemetry } from '@genkit-ai/firebase';
-import { vertexAI } from '@genkit-ai/vertexai';
+import { vertexAI } from '@genkit-ai/google-genai';
 import { genkit } from 'genkit';
 
 if (!getApps().length) {
@@ -18,7 +18,7 @@ if (process.env.K_SERVICE && process.env.FUNCTIONS_EMULATOR !== 'true') {
 export const db = getFirestore();
 export { FieldValue, Timestamp };
 
-export const VERTEX_LOCATION = process.env.VERTEX_AI_LOCATION || 'us-central1';
+export const VERTEX_LOCATION = process.env.VERTEX_AI_LOCATION || 'global';
 
 export const ai = genkit({
   plugins: [
@@ -28,6 +28,6 @@ export const ai = genkit({
   ],
 });
 
-export const CHAT_MODEL = vertexAI.model('gemini-2.5-flash');
-export const EMBEDDING_MODEL = vertexAI.embedder('text-embedding-004');
+export const CHAT_MODEL = vertexAI.model('gemini-3.8-flash');
+export const EMBEDDING_MODEL = vertexAI.embedder('gemini-embedding-001');
 export const EMBEDDING_DIMENSIONS = 768;

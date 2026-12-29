@@ -25,12 +25,15 @@ const KNOWLEDGE_CHUNKS_COLLECTION = 'knowledge_chunks';
 const FIRESTORE_BATCH_LIMIT = 400;
 
 /**
- * Embeds a single text string into a 768-dimensional float vector via Vertex AI `text-embedding-004`.
+ * Embeds a single text string into a 768-dimensional float vector via Vertex AI `gemini-embedding-001`.
  */
 export async function embedText(text: string): Promise<number[]> {
   const results = await ai.embed({
     embedder: EMBEDDING_MODEL,
     content: text,
+    options: {
+      outputDimensionality: EMBEDDING_DIMENSIONS,
+    },
   });
 
   const vector = results[0]?.embedding;

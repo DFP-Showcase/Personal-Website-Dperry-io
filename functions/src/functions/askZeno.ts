@@ -139,6 +139,7 @@ function buildSystemPrompt(personaText: string, chunks: RetrievedChunk[]): strin
     'FOLLOW-UPS & CITATIONS:',
     '- Provide 2–3 helpful, concise `suggestedFollowUps` relevant to the conversation.',
     '- Populate `citations` with the exact titles, sourceTypes (`project`, `tech`, `trip`, `life`, `linkedin`, `persona`), and slugs (when available) of sources you used.',
+    '- Omit optional URL fields (`repoUrl`, `liveUrl`, `coverImageUrl`) if none exists in the context.',
     '',
     '<context>',
     '=== PERSONA & BIO CONTEXT ===',
@@ -218,68 +219,32 @@ export const askZenoFlow = ai.defineFlow(
       },
     ];
 
-    try {
-      const response = await ai.generate({
-        model: CHAT_MODEL,
-        system: systemPrompt,
-        messages,
-        output: {
-          schema: ZenoModelOutputSchema,
-        },
-        config: {
-          temperature: 0.35,
-        },
-      });
-
-      const output = response.output;
-      if (output) {
-        return {
-          messageId: randomUUID(),
-          replyMarkdown: output.replyMarkdown,
-          widgets: output.widgets ?? [],
-          suggestedFollowUps: output.suggestedFollowUps ?? [],
-          citations: output.citations ?? [],
-        };
-      }
-    } catch (structuredError) {
-      logger.warn('Structured schema generation failed; retrying with JSON-mode fallback.', {
-        error: structuredError instanceof Error ? structuredError.message : String(structuredError),
-      });
-    }
-
-    // Fallback: ask for plain JSON matching ZenoModelOutputSchema, or return clean markdown text
-    const fallbackResponse = await ai.generate({
+    const response = await ai.generate({
       model: CHAT_MODEL,
-      system: [
-        systemPrompt,
-        '',
-        'Return ONLY valid JSON with keys: "replyMarkdown" (string), "widgets" (array), "suggestedFollowUps" (string array), "citations" (array).',
-      ].join('\n'),
+      system: systemPrompt,
       messages,
       output: {
-        format: 'json',
+        schema: ZenoModelOutputSchema,
       },
       config: {
         temperature: 0.35,
       },
     });
 
-    const parsedFallback = ZenoModelOutputSchema.safeParse(fallbackResponse.output);
-    if (parsedFallback.success) {
+    const output = response.output;
+    if (output) {
       return {
         messageId: randomUUID(),
-        replyMarkdown: parsedFallback.data.replyMarkdown,
-        widgets: parsedFallback.data.widgets ?? [],
-        suggestedFollowUps: parsedFallback.data.suggestedFollowUps ?? [],
-        citations: parsedFallback.data.citations ?? [],
+        replyMarkdown: output.replyMarkdown,
+        widgets: output.widgets ?? [],
+        suggestedFollowUps: output.suggestedFollowUps ?? [],
+        citations: output.citations ?? [],
       };
     }
 
     const fallbackText =
-      typeof (fallbackResponse.output as { replyMarkdown?: unknown } | null)?.replyMarkdown === 'string'
-        ? String((fallbackResponse.output as { replyMarkdown: string }).replyMarkdown)
-        : fallbackResponse.text?.trim() ||
-          'I couldn’t structure that answer cleanly — try asking about Dylan’s projects, Tech Journal, or Travel Journal!';
+      response.text?.trim() ||
+      'I couldn’t structure that answer cleanly — try asking about Dylan’s projects, Tech Journal, or Travel Journal!';
 
     return {
       messageId: randomUUID(),
