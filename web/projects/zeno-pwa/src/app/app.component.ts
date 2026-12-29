@@ -24,7 +24,7 @@ interface BeforeInstallPromptEvent extends Event {
             <span class="emblem" aria-hidden="true">Z</span>
             <div>
               <div class="title">Zeno</div>
-              <div class="subtitle">Dylan Perry’s AI</div>
+              <div class="subtitle">Dylan Perry’s AI Guide</div>
             </div>
           </div>
 
@@ -338,7 +338,14 @@ export class AppComponent implements OnInit {
    */
   onExternalNavigate(event: ZenoNavigationEvent): void {
     const base = this.portalUrl.replace(/\/$/, '');
-    const segment = event.type === 'project' ? 'projects' : 'journal';
+    const segment =
+      event.type === 'project'
+        ? 'projects'
+        : event.type === 'tech-journal'
+          ? 'tech-journal'
+          : event.type === 'travel-journal'
+            ? 'travel-journal'
+            : 'journal';
     window.open(
       `${base}/${segment}/${encodeURIComponent(event.slug)}`,
       '_blank',

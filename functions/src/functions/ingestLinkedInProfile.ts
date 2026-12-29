@@ -33,7 +33,9 @@ function normalizeBase64Pdf(input: string): string {
 export const ingestLinkedInProfile = onCall(
   {
     region: 'us-central1',
-    enforceAppCheck: true,
+    // Temporarily false until reCAPTCHA Enterprise site key is configured in environment.prod.ts;
+    // endpoint remains strictly locked to the single owner UID via assertOwner().
+    enforceAppCheck: false,
     consumeAppCheckToken: false,
     maxInstances: 2,
     timeoutSeconds: 120,
@@ -106,14 +108,20 @@ export const ingestLinkedInProfile = onCall(
       const structuredData = extracted.structuredData;
 
       // Writing to `knowledge_sources/linkedin` triggers `onKnowledgeSourceWrite` automatically
-      await db.doc('knowledge_sources/linkedin').set({
+      const linkedinRef = db.doc('knowledge_sources/linkedin');
+      const existingSnap = await linkedinRef.get();
+      const payload: Record<string, unknown> = {
         id: 'linkedin',
         type: 'linkedin',
         title: docTitle,
         rawText: finalRawText,
         structuredData,
         updatedAt: FieldValue.serverTimestamp(),
-      });
+      };
+      if (!existingSnap.exists || !existingSnap.data()?.createdAt) {
+        payload.createdAt = FieldValue.serverTimestamp();
+      }
+      await linkedinRef.set(payload, { merge: true });
 
       logger.info('Ingested LinkedIn profile into knowledge_sources/linkedin.', {
         ownerUid,

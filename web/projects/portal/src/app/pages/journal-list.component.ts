@@ -1,9 +1,10 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, Input, OnChanges, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { JournalPostItem } from 'zeno-ui';
 import { ContentService } from '../services/content.service';
 
-type JournalFilter = 'all' | 'travel' | 'life' | 'engineering';
+type JournalKind = 'tech' | 'travel' | 'all';
+type JournalFilter = 'all' | 'tech' | 'travel';
 
 @Component({
   selector: 'app-journal-list',
@@ -12,42 +13,79 @@ type JournalFilter = 'all' | 'travel' | 'life' | 'engineering';
   template: `
     <div class="page-container">
       <header class="page-header">
-        <span class="mono-label">LIFE &amp; TRAVEL JOURNAL</span>
-        <h1>Journal</h1>
-        <p class="lead">
-          Field notes from trails, long trips, engineering reflections, and photography.
-        </p>
+        <div class="header-top">
+          <div>
+            <span class="mono-label">{{ headerEyebrow() }}</span>
+            <h1>{{ headerTitle() }}</h1>
+            <p class="lead">{{ headerLead() }}</p>
+          </div>
+          <div class="journal-switcher">
+            @if (mode() === 'tech') {
+              <a routerLink="/travel-journal" class="btn">Switch to Travel Journal →</a>
+            } @else if (mode() === 'travel') {
+              <a routerLink="/tech-journal" class="btn">Switch to Tech Journal →</a>
+            }
+          </div>
+        </div>
       </header>
 
-      <div class="filters" role="tablist" aria-label="Journal categories">
-        @for (tab of tabs; track tab.value) {
+      @if (mode() === 'all') {
+        <div class="filters" role="tablist" aria-label="Journal filter">
+          @for (tab of tabs; track tab.value) {
+            <button
+              type="button"
+              role="tab"
+              class="filter-tab"
+              [class.active]="activeTab() === tab.value"
+              [attr.aria-selected]="activeTab() === tab.value"
+              (click)="activeTab.set(tab.value)"
+            >
+              {{ tab.label }}
+            </button>
+          }
+        </div>
+      }
+
+      @if (availableTags().length > 0) {
+        <div class="tag-bar">
           <button
             type="button"
-            role="tab"
-            class="filter-tab"
-            [class.active]="activeCategory() === tab.value"
-            [attr.aria-selected]="activeCategory() === tab.value"
-            (click)="activeCategory.set(tab.value)"
+            class="tag-pill"
+            [class.active]="selectedTag() === 'All'"
+            (click)="selectedTag.set('All')"
           >
-            {{ tab.label }}
+            All tags
           </button>
-        }
-      </div>
+          @for (tag of availableTags(); track tag) {
+            <button
+              type="button"
+              class="tag-pill"
+              [class.active]="selectedTag() === tag"
+              (click)="selectedTag.set(tag)"
+            >
+              #{{ tag }}
+            </button>
+          }
+        </div>
+      }
 
       @if (loading()) {
         <div class="empty-panel">Loading journal entries…</div>
       } @else if (filteredPosts().length === 0) {
-        <div class="empty-panel">No published entries in this category yet.</div>
+        <div class="empty-panel">
+          No published entries in this journal yet. Add one anytime in
+          <a routerLink="/admin">/admin</a>.
+        </div>
       } @else {
         <div class="posts-grid">
           @for (post of filteredPosts(); track post.slug) {
-            <a [routerLink]="['/journal', post.slug]" class="surface-card interactive post-card">
+            <a [routerLink]="postLink(post)" class="surface-card interactive post-card">
               @if (post.coverImageUrl) {
                 <img [src]="post.coverImageUrl" [alt]="post.title" class="cover" loading="lazy" />
               }
               <div class="post-body">
                 <div class="meta">
-                  <span class="pill accent">{{ post.category }}</span>
+                  <span class="pill accent">{{ categoryLabel(post.category) }}</span>
                   @if (post.tripMeta?.country) {
                     <span class="mono-meta">
                       ● {{ post.tripMeta?.region ? post.tripMeta?.region + ', ' : '' }}{{ post.tripMeta?.country }}
@@ -78,6 +116,14 @@ type JournalFilter = 'all' | 'travel' | 'life' | 'engineering';
       margin-bottom: 1.5rem;
     }
 
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
     .page-header h1 {
       margin: 0.4rem 0 0.45rem;
       font-size: 2.2rem;
@@ -89,27 +135,37 @@ type JournalFilter = 'all' | 'travel' | 'life' | 'engineering';
       font-family: var(--font-serif);
       font-size: 1.12rem;
       color: var(--text-secondary);
+      max-width: 640px;
     }
 
-    .filters {
+    .filters,
+    .tag-bar {
       display: flex;
       flex-wrap: wrap;
       gap: 0.45rem;
-      margin-bottom: 1.75rem;
+      margin-bottom: 1.25rem;
     }
 
-    .filter-tab {
-      padding: 0.4rem 0.9rem;
+    .filter-tab,
+    .tag-pill {
+      padding: 0.36rem 0.8rem;
       border-radius: var(--radius-pill);
       border: 1px solid var(--border-subtle);
       background: var(--bg-surface);
       color: var(--text-secondary);
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       font-weight: 500;
       cursor: pointer;
     }
 
-    .filter-tab.active {
+    .tag-pill {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      padding: 0.28rem 0.68rem;
+    }
+
+    .filter-tab.active,
+    .tag-pill.active {
       background: var(--accent-primary);
       border-color: var(--accent-primary);
       color: #ecf1ee;
@@ -183,27 +239,91 @@ type JournalFilter = 'all' | 'travel' | 'life' | 'engineering';
     }
   `,
 })
-export class JournalListComponent implements OnInit {
+export class JournalListComponent implements OnInit, OnChanges {
+  @Input() journalKind: JournalKind = 'all';
+
   private readonly content = inject(ContentService);
 
   readonly tabs: Array<{ label: string; value: JournalFilter }> = [
-    { label: 'All', value: 'all' },
+    { label: 'All Journals', value: 'all' },
+    { label: 'Tech Projects', value: 'tech' },
     { label: 'Travel', value: 'travel' },
-    { label: 'Life', value: 'life' },
-    { label: 'Engineering', value: 'engineering' },
   ];
 
+  readonly mode = signal<JournalKind>('all');
   readonly loading = signal(true);
   readonly posts = signal<JournalPostItem[]>([]);
-  readonly activeCategory = signal<JournalFilter>('all');
+  readonly activeTab = signal<JournalFilter>('all');
+  readonly selectedTag = signal('All');
 
-  readonly filteredPosts = computed(() => {
-    const filter = this.activeCategory();
-    if (filter === 'all') return this.posts();
-    return this.posts().filter((p) => p.category === filter);
+  readonly headerEyebrow = computed(() => {
+    const m = this.mode();
+    if (m === 'tech') return 'TECHNOLOGY PROJECTS JOURNAL';
+    if (m === 'travel') return 'TRAVEL JOURNAL';
+    return 'JOURNALS';
   });
 
+  readonly headerTitle = computed(() => {
+    const m = this.mode();
+    if (m === 'tech') return 'Tech Projects Journal';
+    if (m === 'travel') return 'Travel Journal';
+    return 'Tech & Travel Journals';
+  });
+
+  readonly headerLead = computed(() => {
+    const m = this.mode();
+    if (m === 'tech') {
+      return 'Build logs, AI-assisted development notes, modernization experiments, and lessons learned while shipping.';
+    }
+    if (m === 'travel') {
+      return 'Trip write-ups, favorite places, restaurants, and photo stories from around the world.';
+    }
+    return 'Two journals: technology project build logs and travel field notes.';
+  });
+
+  readonly scopedPosts = computed(() => {
+    const m = this.mode();
+    const list = this.posts();
+    if (m === 'tech') {
+      return list.filter((p) => p.category === 'tech' || p.category === 'engineering');
+    }
+    if (m === 'travel') {
+      return list.filter((p) => p.category === 'travel');
+    }
+    const tab = this.activeTab();
+    if (tab === 'tech') {
+      return list.filter((p) => p.category === 'tech' || p.category === 'engineering');
+    }
+    if (tab === 'travel') {
+      return list.filter((p) => p.category === 'travel');
+    }
+    return list;
+  });
+
+  readonly availableTags = computed(() => {
+    const set = new Set<string>();
+    for (const p of this.scopedPosts()) {
+      for (const tag of p.tags ?? []) {
+        set.add(tag);
+      }
+    }
+    return Array.from(set).sort();
+  });
+
+  readonly filteredPosts = computed(() => {
+    const tag = this.selectedTag();
+    const list = this.scopedPosts();
+    if (tag === 'All') return list;
+    return list.filter((p) => p.tags?.includes(tag));
+  });
+
+  ngOnChanges(): void {
+    this.mode.set(this.journalKind || 'all');
+    this.selectedTag.set('All');
+  }
+
   async ngOnInit(): Promise<void> {
+    this.mode.set(this.journalKind || 'all');
     try {
       this.posts.set(await this.content.getPublishedJournalPosts());
     } catch {
@@ -211,5 +331,21 @@ export class JournalListComponent implements OnInit {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  postLink(post: JournalPostItem): string[] {
+    if (post.category === 'travel') {
+      return ['/travel-journal', post.slug];
+    }
+    if (post.category === 'tech' || post.category === 'engineering') {
+      return ['/tech-journal', post.slug];
+    }
+    return ['/journal', post.slug];
+  }
+
+  categoryLabel(category: JournalPostItem['category']): string {
+    if (category === 'travel') return 'Travel';
+    if (category === 'tech' || category === 'engineering') return 'Tech Projects';
+    return 'Journal';
   }
 }

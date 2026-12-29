@@ -80,7 +80,7 @@ export type ZenoWidgetBlock =
       };
     };
 
-export type ZenoCitationSourceType = 'project' | 'trip' | 'life' | 'linkedin' | 'persona';
+export type ZenoCitationSourceType = 'project' | 'tech' | 'trip' | 'life' | 'linkedin' | 'persona';
 
 export interface ZenoCitation {
   title: string;
@@ -116,7 +116,7 @@ export interface ZenoChatMessage {
 }
 
 export interface ZenoNavigationEvent {
-  type: 'project' | 'journal';
+  type: 'project' | 'journal' | 'tech-journal' | 'travel-journal';
   slug: string;
 }
 
@@ -157,7 +157,7 @@ export interface JournalPostItem {
   slug: string;
   title: string;
   subtitle: string;
-  category: 'travel' | 'life' | 'engineering';
+  category: 'travel' | 'tech' | 'engineering' | 'life';
   tags: string[];
   bodyMarkdown: string;
   coverImageUrl?: string | null;
