@@ -10,31 +10,43 @@ import { ContentService } from '../services/content.service';
   template: `
     <div class="page-container">
       <header class="page-header">
-        <span class="mono-label">PORTFOLIO</span>
-        <h1>Engineering Projects</h1>
-        <p class="lead">
-          Selected systems, full-stack web apps, mobile tools, and AI architectures I’ve built.
-        </p>
+        <div class="header-row">
+          <div>
+            <span class="mono-label">DFP-SHOWCASE PORTFOLIO</span>
+            <h1>Engineering Projects</h1>
+            <p class="lead">
+              Repositories and apps from the DFP-Showcase organization — cloud platforms, mobile tools, and AI systems.
+            </p>
+          </div>
+          <a
+            href="https://github.com/DFP-Showcase"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn"
+          >
+            github.com/DFP-Showcase ↗
+          </a>
+        </div>
       </header>
 
-      @if (allTags().length > 0) {
+      @if (allPlatforms().length > 0) {
         <div class="filter-bar">
           <button
             type="button"
             class="filter-pill"
-            [class.active]="selectedTech() === 'All'"
-            (click)="selectedTech.set('All')"
+            [class.active]="selectedPlatform() === 'All'"
+            (click)="selectedPlatform.set('All')"
           >
-            All
+            All Platforms
           </button>
-          @for (tech of allTags(); track tech) {
+          @for (platform of allPlatforms(); track platform) {
             <button
               type="button"
               class="filter-pill"
-              [class.active]="selectedTech() === tech"
-              (click)="selectedTech.set(tech)"
+              [class.active]="selectedPlatform() === platform"
+              (click)="selectedPlatform.set(platform)"
             >
-              {{ tech }}
+              {{ platform }}
             </button>
           }
         </div>
@@ -65,14 +77,32 @@ import { ContentService } from '../services/content.service';
                 </h2>
                 <p class="summary">{{ project.summary }}</p>
 
-                <div class="stack">
-                  @for (tech of project.techStack; track tech) {
-                    <span class="pill">{{ tech }}</span>
+                <div class="field-groups">
+                  @if (projectLanguages(project).length > 0) {
+                    <div class="field-row">
+                      <span class="field-label">Languages</span>
+                      <div class="stack">
+                        @for (lang of projectLanguages(project); track lang) {
+                          <span class="pill">{{ lang }}</span>
+                        }
+                      </div>
+                    </div>
+                  }
+
+                  @if (projectPlatforms(project).length > 0) {
+                    <div class="field-row">
+                      <span class="field-label">Platforms</span>
+                      <div class="stack">
+                        @for (platform of projectPlatforms(project); track platform) {
+                          <span class="pill accent">{{ platform }}</span>
+                        }
+                      </div>
+                    </div>
                   }
                 </div>
 
                 <div class="actions">
-                  <a [routerLink]="['/projects', project.slug]" class="detail-link">Read notes →</a>
+                  <a [routerLink]="['/projects', project.slug]" class="detail-link">View details →</a>
                   <div class="ext">
                     @if (project.repoUrl) {
                       <a [href]="project.repoUrl" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
@@ -92,6 +122,14 @@ import { ContentService } from '../services/content.service';
   styles: `
     .page-header {
       margin-bottom: 1.75rem;
+    }
+
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 1rem;
     }
 
     .page-header h1 {
@@ -187,11 +225,31 @@ import { ContentService } from '../services/content.service';
       flex: 1;
     }
 
+    .field-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      margin-bottom: 0.95rem;
+    }
+
+    .field-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .field-label {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+
     .stack {
       display: flex;
       flex-wrap: wrap;
       gap: 0.35rem;
-      margin-bottom: 0.95rem;
     }
 
     .actions {
@@ -216,21 +274,31 @@ export class ProjectsListComponent implements OnInit {
 
   readonly loading = signal(true);
   readonly projects = signal<ProjectItem[]>([]);
-  readonly selectedTech = signal('All');
+  readonly selectedPlatform = signal('All');
 
-  readonly allTags = computed(() => {
+  readonly allPlatforms = computed(() => {
     const set = new Set<string>();
     for (const p of this.projects()) {
-      for (const t of p.techStack ?? []) set.add(t);
+      for (const plat of p.platforms ?? []) set.add(plat);
     }
     return Array.from(set).sort();
   });
 
   readonly filteredProjects = computed(() => {
-    const tech = this.selectedTech();
-    if (tech === 'All') return this.projects();
-    return this.projects().filter((p) => p.techStack?.includes(tech));
+    const plat = this.selectedPlatform();
+    if (plat === 'All') return this.projects();
+    return this.projects().filter((p) => p.platforms?.includes(plat));
   });
+
+  projectLanguages(project: ProjectItem): string[] {
+    return project.languages && project.languages.length > 0
+      ? project.languages
+      : (project.techStack ?? []);
+  }
+
+  projectPlatforms(project: ProjectItem): string[] {
+    return project.platforms ?? [];
+  }
 
   async ngOnInit(): Promise<void> {
     try {

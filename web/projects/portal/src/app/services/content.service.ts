@@ -21,7 +21,20 @@ import type {
   ProjectItem,
   ZenoLimitsDoc,
 } from 'zeno-ui';
+import { DFP_SHOWCASE_ORG, SEED_PROJECTS } from '../data/profile-seed.data';
 import { stripImageExif } from '../utils/image-sanitize';
+
+interface GitHubOrgRepo {
+  name: string;
+  description: string | null;
+  html_url: string;
+  homepage: string | null;
+  language: string | null;
+  topics?: string[];
+  archived?: boolean;
+  pushed_at?: string;
+  created_at?: string;
+}
 
 export interface IngestLinkedInResult {
   success: boolean;
@@ -53,21 +66,36 @@ export class ContentService {
         )
       : query(col, where('status', '==', 'published'), orderBy('year', 'desc'));
 
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as ProjectItem) }));
+    try {
+      const snap = await getDocs(q);
+      if (!snap.empty) {
+        return snap.docs.map((d) => ({ id: d.id, ...(d.data() as ProjectItem) }));
+      }
+    } catch {
+      // Fall back to curated DFP-Showcase catalog if Firestore is not yet seeded or indexed
+    }
+
+    return onlyFeatured ? SEED_PROJECTS.filter((p) => p.featured) : [...SEED_PROJECTS];
   }
 
   async getProjectBySlug(slug: string): Promise<ProjectItem | null> {
-    const q = query(
-      collection(this.firestore, 'projects'),
-      where('status', '==', 'published'),
-      where('slug', '==', slug),
-      limit(1)
-    );
-    const snap = await getDocs(q);
-    if (snap.empty) return null;
-    const d = snap.docs[0];
-    return { id: d.id, ...(d.data() as ProjectItem) };
+    try {
+      const q = query(
+        collection(this.firestore, 'projects'),
+        where('status', '==', 'published'),
+        where('slug', '==', slug),
+        limit(1)
+      );
+      const snap = await getDocs(q);
+      if (!snap.empty) {
+        const d = snap.docs[0];
+        return { id: d.id, ...(d.data() as ProjectItem) };
+      }
+    } catch {
+      // Fall back to curated DFP-Showcase catalog
+    }
+
+    return SEED_PROJECTS.find((p) => p.slug === slug) ?? null;
   }
 
   async getPublishedJournalPosts(maxItems?: number): Promise<JournalPostItem[]> {
@@ -119,6 +147,8 @@ export class ContentService {
       title: project.title,
       summary: project.summary,
       bodyMarkdown: project.bodyMarkdown,
+      languages: project.languages && project.languages.length > 0 ? project.languages : null,
+      platforms: project.platforms && project.platforms.length > 0 ? project.platforms : null,
       techStack: project.techStack,
       repoUrl: project.repoUrl?.trim() || null,
       liveUrl: project.liveUrl?.trim() || null,
@@ -211,6 +241,70 @@ export class ContentService {
         created++;
       }
     }
+    return created;
+  }
+
+  /**
+   * Fetches public repositories from the GitHub DFP-Showcase organization and
+   * imports any new repositories into Firestore as published projects.
+   */
+  async syncPublicDfpShowcaseRepos(): Promise<number> {
+    const response = await fetch(
+      `https://api.github.com/orgs/${DFP_SHOWCASE_ORG}/repos?per_page=100&sort=updated`,
+      { headers: { Accept: 'application/vnd.github+json' } }
+    );
+    if (!response.ok) {
+      throw new Error(`GitHub API returned ${response.status} while reading ${DFP_SHOWCASE_ORG}.`);
+    }
+
+    const repos = (await response.json()) as GitHubOrgRepo[];
+    let created = 0;
+
+    for (const repo of repos) {
+      if (repo.archived) continue;
+      const slug = repo.name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+      if (!slug) continue;
+
+      const existing = await getDoc(doc(this.firestore, `projects/${slug}`));
+      if (existing.exists()) continue;
+
+      const techStack = Array.from(
+        new Set([
+          ...(repo.language ? [repo.language] : []),
+          ...(Array.isArray(repo.topics) ? repo.topics : []),
+        ])
+      ).slice(0, 12);
+
+      const dateStr = repo.pushed_at || repo.created_at;
+      const parsedYear = dateStr ? new Date(dateStr).getUTCFullYear() : new Date().getUTCFullYear();
+      const year = Number.isFinite(parsedYear) ? parsedYear : new Date().getUTCFullYear();
+      const summary =
+        repo.description?.trim() || `Repository from the ${DFP_SHOWCASE_ORG} GitHub organization.`;
+      const liveUrl =
+        repo.homepage && /^https?:\/\//i.test(repo.homepage.trim()) ? repo.homepage.trim() : null;
+
+      await this.saveProject({
+        id: slug,
+        slug,
+        title: repo.name.replace(/[-_]+/g, ' '),
+        summary,
+        bodyMarkdown: `${summary}\n\nSynced from [${DFP_SHOWCASE_ORG}/${repo.name}](${repo.html_url}).`,
+        languages: repo.language ? [repo.language] : [],
+        platforms: ['Web'],
+        techStack: techStack.length > 0 ? techStack : ['GitHub'],
+        repoUrl: repo.html_url,
+        liveUrl,
+        coverImageUrl: null,
+        featured: false,
+        status: 'published',
+        year,
+      });
+      created++;
+    }
+
     return created;
   }
 

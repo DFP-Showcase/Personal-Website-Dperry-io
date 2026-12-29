@@ -82,9 +82,22 @@ import { DrawerStateService } from '../services/drawer-state.service';
                 </div>
                 <h3>{{ project.title }}</h3>
                 <p>{{ project.summary }}</p>
-                <div class="tags">
-                  @for (tech of project.techStack.slice(0, 4); track tech) {
-                    <span class="pill">{{ tech }}</span>
+                <div class="project-meta-rows">
+                  @if ((project.languages?.length ?? 0) > 0) {
+                    <div class="tags">
+                      <span class="meta-k">Lang:</span>
+                      @for (lang of project.languages ?? []; track lang) {
+                        <span class="pill">{{ lang }}</span>
+                      }
+                    </div>
+                  }
+                  @if ((project.platforms?.length ?? 0) > 0) {
+                    <div class="tags">
+                      <span class="meta-k">Platforms:</span>
+                      @for (platform of project.platforms ?? []; track platform) {
+                        <span class="pill accent">{{ platform }}</span>
+                      }
+                    </div>
                   }
                 </div>
               </a>
@@ -387,6 +400,19 @@ import { DrawerStateService } from '../services/drawer-state.service';
       font-size: 0.9rem;
       color: var(--text-secondary);
       flex: 1;
+    }
+
+    .project-meta-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .meta-k {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      align-self: center;
     }
 
     .tags {

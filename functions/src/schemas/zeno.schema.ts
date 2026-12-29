@@ -1,15 +1,27 @@
 import { z } from 'genkit';
 
+export const ProjectCardDataSchema = z.object({
+  slug: z.string(),
+  title: z.string(),
+  summary: z.string(),
+  languages: z.array(z.string()),
+  platforms: z.array(z.string()),
+  techStack: z.array(z.string()).optional(),
+  year: z.number().optional(),
+  repoUrl: z.string().optional(),
+  liveUrl: z.string().optional(),
+});
+
 export const ProjectCardWidgetSchema = z.object({
   type: z.literal('project_card'),
+  data: ProjectCardDataSchema,
+});
+
+export const ProjectCarouselWidgetSchema = z.object({
+  type: z.literal('project_carousel'),
   data: z.object({
-    slug: z.string(),
     title: z.string(),
-    summary: z.string(),
-    techStack: z.array(z.string()),
-    year: z.number(),
-    repoUrl: z.string().optional(),
-    liveUrl: z.string().optional(),
+    projects: z.array(ProjectCardDataSchema),
   }),
 });
 
@@ -97,6 +109,7 @@ export const ComparisonTableWidgetSchema = z.object({
 
 export const ZenoWidgetBlockSchema = z.discriminatedUnion('type', [
   ProjectCardWidgetSchema,
+  ProjectCarouselWidgetSchema,
   TripCardWidgetSchema,
   TripMapWidgetSchema,
   PhotoCarouselWidgetSchema,

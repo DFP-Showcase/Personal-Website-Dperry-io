@@ -14,6 +14,8 @@ interface ProjectDoc {
   title?: string;
   summary?: string;
   bodyMarkdown?: string;
+  languages?: string[];
+  platforms?: string[];
   techStack?: string[];
   repoUrl?: string;
   liveUrl?: string;
@@ -85,11 +87,15 @@ export const onProjectWrite = onDocumentWritten(
     }
 
     const title = project.title?.trim() || projectId;
+    const languages = Array.isArray(project.languages) ? project.languages : [];
+    const platforms = Array.isArray(project.platforms) ? project.platforms : [];
     const techStack = Array.isArray(project.techStack) ? project.techStack : [];
     const lines = [
       `Project: ${title}`,
       project.year ? `Year: ${project.year}` : '',
       project.summary ? `Summary: ${project.summary}` : '',
+      languages.length > 0 ? `Languages: ${languages.join(', ')}` : '',
+      platforms.length > 0 ? `Platforms: ${platforms.join(', ')}` : '',
       techStack.length > 0 ? `Tech Stack: ${techStack.join(', ')}` : '',
       project.repoUrl ? `Repository URL: ${project.repoUrl}` : '',
       project.liveUrl ? `Live URL: ${project.liveUrl}` : '',
@@ -99,6 +105,8 @@ export const onProjectWrite = onDocumentWritten(
     const metadata: Record<string, unknown> = {
       slug: project.slug ?? projectId,
       summary: project.summary ?? '',
+      languages,
+      platforms,
       techStack,
       year: project.year ?? null,
       featured: Boolean(project.featured),
