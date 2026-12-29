@@ -24,7 +24,8 @@ const DEFAULT_LIMITS: ZenoLimitsConfig = {
 };
 
 const RATE_LIMITS_COLLECTION = 'zeno_rate_limits';
-const GLOBAL_KEY = '__global__';
+// Firestore reserves document IDs matching `__.*__`; visitor keys are 64-char hex SHA-256 hashes.
+const GLOBAL_KEY = 'global';
 
 /**
  * Produces a privacy-preserving deterministic key from client IP + Firebase App Check appId.
