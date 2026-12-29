@@ -100,9 +100,18 @@ type StatusFilter = 'all' | 'published' | 'draft';
                   class="btn seed-btn"
                   (click)="seedProjects()"
                   [disabled]="saving()"
-                  title="Add starter projects from your profile (skips existing slugs)"
+                  title="Seed all 8 repositories from the DFP-Showcase organization (skips existing slugs)"
                 >
-                  Seed Starter Projects
+                  Seed DFP-Showcase (8)
+                </button>
+                <button
+                  type="button"
+                  class="btn seed-btn"
+                  (click)="syncGitHubShowcase()"
+                  [disabled]="saving()"
+                  title="Fetch any new public repositories from github.com/DFP-Showcase"
+                >
+                  Sync Public Org Repos
                 </button>
               }
 
@@ -1235,11 +1244,30 @@ export class AdminShellComponent implements OnInit {
       await this.reloadAll();
       this.showToast(
         created > 0
-          ? `Seeded ${created} project(s) from your profile (Zeno auto-indexing triggered).`
-          : 'All starter projects already exist in Firestore.'
+          ? `Seeded ${created} DFP-Showcase project(s) into Firestore (Zeno auto-indexing triggered).`
+          : 'All 8 DFP-Showcase projects already exist in Firestore.'
       );
     } catch (err: unknown) {
       this.showToast(err instanceof Error ? err.message : 'Failed to seed projects.');
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  async syncGitHubShowcase(): Promise<void> {
+    this.saving.set(true);
+    try {
+      const created = await this.content.syncPublicDfpShowcaseRepos();
+      await this.reloadAll();
+      this.showToast(
+        created > 0
+          ? `Imported ${created} new public repo(s) from github.com/DFP-Showcase.`
+          : 'No new public repositories found in github.com/DFP-Showcase.'
+      );
+    } catch (err: unknown) {
+      this.showToast(
+        err instanceof Error ? err.message : 'Failed to sync from DFP-Showcase GitHub org.'
+      );
     } finally {
       this.saving.set(false);
     }

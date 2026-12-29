@@ -68,6 +68,7 @@ export const ABOUT_PROFILE = {
   ],
   links: {
     github: 'https://github.com/dfperry5',
+    showcaseOrg: 'https://github.com/DFP-Showcase',
     linkedin: 'https://www.linkedin.com/in/dfperry5',
   },
 };
@@ -79,7 +80,7 @@ export const DEFAULT_ZENO_PERSONA_TEXT = `# About Dylan Perry — Zeno knowledge
 ## Quick facts
 - Dylan Perry is a software engineering leader based in North Carolina's Triangle area.
 - He is VP, Software Engineering at Fidelity Investments.
-- His links: LinkedIn (https://www.linkedin.com/in/dfperry5) and GitHub (https://github.com/dfperry5).
+- His links: LinkedIn (https://www.linkedin.com/in/dfperry5), GitHub (https://github.com/dfperry5), and the DFP-Showcase GitHub organization (https://github.com/DFP-Showcase).
 
 ## What Dylan thinks and writes about
 - **AI-assisted software development:** How engineering teams actually adopt AI coding tools and agentic coding assistants, what genuinely helps day to day, and where the gaps are. He is especially into spec-driven development: writing clear requirements, designs, and task lists that AI agents can execute well.
@@ -110,30 +111,34 @@ export const DEFAULT_ZENO_PERSONA_TEXT = `# About Dylan Perry — Zeno knowledge
 - Zeno is an AI guide grounded in Dylan's published projects, Tech Projects Journal, Travel Journal, and this knowledge base.
 - For speaking, consulting, or connecting, visitors should reach out via LinkedIn.`;
 
+export const DFP_SHOWCASE_ORG = 'DFP-Showcase';
+
 export const SEED_PROJECTS: ProjectItem[] = [
   {
-    id: 'albatross-caddy',
-    slug: 'albatross-caddy',
-    title: 'Albatross Caddy',
-    summary: 'A native iOS companion for tracking golf and softball performance.',
+    id: 'personal-website-dperry-io',
+    slug: 'personal-website-dperry-io',
+    title: 'dperry.io & Zeno',
+    summary:
+      'Personal portfolio, dual Tech & Travel journals, Admin CMS, and Zeno Generative UI assistant on Firebase.',
     bodyMarkdown:
-      'Albatross Caddy tracks indoor golf league results, outdoor rounds, softball stats, and lessons, all in one place. Built in SwiftUI and SwiftData, starting as a personal on-device app with multi-user support planned for a later phase, developed with a spec-driven AI workflow.',
-    techStack: ['Swift', 'SwiftUI', 'SwiftData', 'iOS'],
-    repoUrl: null,
-    liveUrl: null,
+      'Built as an Angular multi-project workspace (`zeno-ui` shared library, main `portal`, and standalone `zeno-pwa`) backed by Firebase Functions v2, Genkit, Vertex AI Gemini, and native Firestore vector search with automatic RAG indexing and a 4-layer billing circuit breaker.',
+    techStack: ['Angular', 'TypeScript', 'Firebase', 'Genkit', 'Vertex AI', 'Firestore Vector Search'],
+    repoUrl: 'https://github.com/DFP-Showcase/Personal-Website-Dperry-io',
+    liveUrl: 'https://dperry.io',
     coverImageUrl: null,
     featured: true,
     status: 'published',
     year: 2026,
   },
   {
-    id: 'interactive-intelligence',
-    slug: 'interactive-intelligence',
-    title: 'Interactive Intelligence',
-    summary: 'Rethinking UI and design systems for the AI era.',
+    id: 'albatross-league-app',
+    slug: 'albatross-league-app',
+    title: 'The Albatross League App',
+    summary:
+      'Cross-platform mobile app and admin tools for an indoor simulator golf league.',
     bodyMarkdown:
-      'A research brief on generative UI building on Dylan’s Georgia Tech specialization in Interactive Intelligence. It covers agent-to-UI protocols like A2UI, generative UI frameworks such as Hashbrown for Angular, evolving design systems, and ambient-intelligence UX patterns.',
-    techStack: ['Generative UI', 'A2UI', 'Angular', 'Design Systems'],
+      'A spec-driven React Native (Expo) and TypeScript mobile app with shared scoring logic, an admin web portal, and Firebase backend (Firestore, Auth, Cloud Functions, Hosting) built for managing indoor simulator golf league play, standings, and scoring.',
+    techStack: ['React Native', 'Expo', 'TypeScript', 'Firebase', 'Cloud Functions', 'EAS Build'],
     repoUrl: null,
     liveUrl: null,
     coverImageUrl: null,
@@ -146,10 +151,10 @@ export const SEED_PROJECTS: ProjectItem[] = [
     slug: 'personal-wisdom',
     title: 'Personal Wisdom',
     summary:
-      'A private iOS companion that turns Kindle highlights into grounded, cited conversations.',
+      'Native iOS companion that turns Kindle highlights and margin notes into grounded, cited AI conversations.',
     bodyMarkdown:
-      'Personal Wisdom syncs Kindle highlights and margin notes through Readwise, embeds them in a Cloud Firestore vector store, and lets Dylan talk with an AI companion that answers strictly from his own library with verified verbatim quotes. Built with SwiftUI, Firebase Genkit, Gemini, and Firestore Vector Search.',
-    techStack: ['Swift', 'SwiftUI', 'Firebase Genkit', 'Gemini', 'Firestore Vector Search'],
+      'Personal Wisdom syncs Amazon Kindle highlights and personal margin notes via Readwise into a Cloud Firestore vector store (`gemini-embedding-2`) and powers a SwiftUI companion app with a Firebase Genkit agent, verbatim citation verification, a 7-card daily review deck, and a searchable library browser.',
+    techStack: ['Swift', 'SwiftUI', 'Firebase Genkit', 'Gemini', 'Firestore Vector Search', 'Readwise'],
     repoUrl: null,
     liveUrl: null,
     coverImageUrl: null,
@@ -158,46 +163,78 @@ export const SEED_PROJECTS: ProjectItem[] = [
     year: 2026,
   },
   {
-    id: 'dperry-io',
-    slug: 'dperry-io',
-    title: 'dperry.io & Zeno',
+    id: 'dfperry-me',
+    slug: 'dfperry-me',
+    title: 'dfperry.me (AWS Edition)',
     summary:
-      'Personal portfolio, dual Tech & Travel journals, Admin CMS, and Zeno Generative UI assistant.',
+      'AWS Amplify Gen 2 personal site with Java 25 / Spring Boot 4 SnapStart Lambdas and Zeno on Amazon Bedrock.',
     bodyMarkdown:
-      'Built as an Angular multi-project workspace (shared zeno-ui library, main portal, and standalone Zeno PWA) backed by Firebase Functions v2, Genkit, Vertex AI Gemini, and native Firestore vector search with automatic RAG indexing and a 4-layer billing circuit breaker.',
-    techStack: ['Angular', 'Firebase', 'Genkit', 'Vertex AI', 'Firestore Vector Search'],
-    repoUrl: 'https://github.com/DFP-Showcase/Personal-Website-Dperry-io',
-    liveUrl: 'https://dperry.io',
+      'An AWS counterpart built spec-first with Angular, Amplify Gen 2 (Cognito + MFA, AppSync, DynamoDB, S3 + CloudFront CDN), custom CDK stacks, and a Java 25 / Spring Boot 4 Lambda running Zeno on Amazon Bedrock with Titan embeddings and automated safety evals.',
+    techStack: ['Angular', 'TypeScript', 'AWS Amplify', 'Java 25', 'Spring Boot 4', 'Amazon Bedrock'],
+    repoUrl: null,
+    liveUrl: 'https://dfperry.me',
     coverImageUrl: null,
     featured: true,
     status: 'published',
     year: 2026,
   },
   {
-    id: 'lifes-lessons',
-    slug: 'lifes-lessons',
-    title: "Life's Lessons",
-    summary: 'A blog site Dylan built for his mom.',
-    bodyMarkdown: "Life's Lessons is a custom blog site Dylan built for his mom.",
-    techStack: ['Web'],
+    id: 'albatross-caddy',
+    slug: 'albatross-caddy',
+    title: 'Albatross Caddy',
+    summary:
+      'Angular web companion for golf round tracking and caddy utilities.',
+    bodyMarkdown:
+      'An open-source Angular 19 web application built to track golf performance, rounds, and league stats with a clean component architecture.',
+    techStack: ['Angular', 'TypeScript', 'HTML', 'CSS'],
+    repoUrl: 'https://github.com/DFP-Showcase/albatross-caddy',
+    liveUrl: null,
+    coverImageUrl: null,
+    featured: false,
+    status: 'published',
+    year: 2026,
+  },
+  {
+    id: 'ai-trading',
+    slug: 'ai-trading',
+    title: 'AI Trading (Mock Paper Portfolio)',
+    summary:
+      'Simulated, serverless paper-trading experiment blending price momentum with LLM-scored news sentiment.',
+    bodyMarkdown:
+      'A serverless learning project in Python — not an investment product, with no real money traded. Evaluates simulated portfolio allocation by combining price momentum signals with LLM-classified news sentiment in a scheduled cloud workflow.',
+    techStack: ['Python', 'AWS Lambda', 'Amazon Bedrock', 'DynamoDB'],
     repoUrl: null,
-    liveUrl: 'https://lifes-lessons.com',
+    liveUrl: null,
     coverImageUrl: null,
     featured: false,
     status: 'published',
     year: 2025,
   },
   {
-    id: 'mock-trading',
-    slug: 'mock-trading',
-    title: 'Mock Trading',
+    id: 'aitinerary',
+    slug: 'aitinerary',
+    title: 'AITinerary',
     summary:
-      'A simulated, serverless trading experiment blending price momentum with LLM-scored news sentiment.',
+      'Native iOS Swift application exploring AI-assisted travel itinerary planning.',
     bodyMarkdown:
-      'Mock Trading is a learning project in serverless engineering (no real money is traded). A scheduled AWS Lambda manages a simulated $1,000 paper portfolio in DynamoDB, scoring large-cap stocks on 30-day price momentum and Bedrock-classified news sentiment with daily SNS briefings.',
-    techStack: ['Python', 'AWS Lambda', 'Amazon Bedrock', 'DynamoDB'],
+      'An iOS Swift application integrated with Firebase exploring structured, AI-assisted trip planning and itinerary organization for travel adventures.',
+    techStack: ['Swift', 'SwiftUI', 'iOS', 'Firebase'],
     repoUrl: null,
     liveUrl: null,
+    coverImageUrl: null,
+    featured: false,
+    status: 'published',
+    year: 2025,
+  },
+  {
+    id: 'lifes-lessons-blog',
+    slug: 'lifes-lessons-blog',
+    title: "Life's Lessons",
+    summary: 'A custom React + TypeScript blog site Dylan built for his mom.',
+    bodyMarkdown: "Life's Lessons is a custom React, TypeScript, and Vite blog site Dylan built for his mom.",
+    techStack: ['React', 'TypeScript', 'Vite'],
+    repoUrl: null,
+    liveUrl: 'https://lifes-lessons.com',
     coverImageUrl: null,
     featured: false,
     status: 'published',

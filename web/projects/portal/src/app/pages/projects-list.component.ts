@@ -10,11 +10,23 @@ import { ContentService } from '../services/content.service';
   template: `
     <div class="page-container">
       <header class="page-header">
-        <span class="mono-label">PORTFOLIO</span>
-        <h1>Engineering Projects</h1>
-        <p class="lead">
-          Selected systems, full-stack web apps, mobile tools, and AI architectures I’ve built.
-        </p>
+        <div class="header-row">
+          <div>
+            <span class="mono-label">DFP-SHOWCASE PORTFOLIO</span>
+            <h1>Engineering Projects</h1>
+            <p class="lead">
+              Repositories and apps from the DFP-Showcase organization — cloud platforms, mobile tools, and AI systems.
+            </p>
+          </div>
+          <a
+            href="https://github.com/DFP-Showcase"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn"
+          >
+            github.com/DFP-Showcase ↗
+          </a>
+        </div>
       </header>
 
       @if (allTags().length > 0) {
@@ -92,6 +104,14 @@ import { ContentService } from '../services/content.service';
   styles: `
     .page-header {
       margin-bottom: 1.75rem;
+    }
+
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 1rem;
     }
 
     .page-header h1 {
