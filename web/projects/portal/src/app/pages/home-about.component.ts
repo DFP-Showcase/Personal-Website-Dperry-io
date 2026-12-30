@@ -13,29 +13,44 @@ import { DrawerStateService } from '../services/drawer-state.service';
     <div class="page-container">
       <!-- Hero / Bio -->
       <section class="hero">
-        <span class="mono-label">{{ profile.location.toUpperCase() }}</span>
-        <h1 class="hero-title">{{ profile.name }}</h1>
-        <p class="hero-headline">{{ profile.headline }}</p>
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <span class="mono-label">{{ profile.location.toUpperCase() }}</span>
+            <h1 class="hero-title">{{ profile.name }}</h1>
+            <p class="hero-headline">{{ profile.headline }}</p>
 
-        <div class="hero-bio">
-          @for (paragraph of profile.blurb; track paragraph) {
-            <p>{{ paragraph }}</p>
-          }
-        </div>
+            <div class="hero-bio">
+              @for (paragraph of profile.blurb; track paragraph) {
+                <p>{{ paragraph }}</p>
+              }
+            </div>
 
-        <div class="hero-actions">
-          <button type="button" class="btn primary" (click)="drawer.open()">
-            Ask Zeno <span class="kbd">⌘K</span>
-          </button>
-          <a routerLink="/projects" class="btn">Projects</a>
-          <a routerLink="/tech-journal" class="btn">Tech Journal</a>
-          <a routerLink="/travel-journal" class="btn">Travel Journal</a>
-          <a [href]="profile.links.linkedin" target="_blank" rel="noopener noreferrer" class="btn ghost">
-            LinkedIn ↗
-          </a>
-          <a [href]="profile.links.github" target="_blank" rel="noopener noreferrer" class="btn ghost">
-            GitHub ↗
-          </a>
+            <div class="hero-actions">
+              <button type="button" class="btn primary" (click)="drawer.open()">
+                Ask Zeno <span class="kbd">⌘K</span>
+              </button>
+              <a routerLink="/projects" class="btn">Projects</a>
+              <a routerLink="/tech-journal" class="btn">Tech Journal</a>
+              <a routerLink="/travel-journal" class="btn">Travel Journal</a>
+              <a [href]="profile.links.linkedin" target="_blank" rel="noopener noreferrer" class="btn ghost">
+                LinkedIn ↗
+              </a>
+              <a [href]="profile.links.github" target="_blank" rel="noopener noreferrer" class="btn ghost">
+                GitHub ↗
+              </a>
+            </div>
+          </div>
+
+          <figure class="hero-portrait">
+            <img
+              [src]="profile.portrait"
+              [alt]="profile.portraitAlt"
+              width="320"
+              height="380"
+              loading="eager"
+            />
+            <figcaption>{{ profile.portraitCredit }}</figcaption>
+          </figure>
         </div>
       </section>
 
@@ -221,6 +236,52 @@ import { DrawerStateService } from '../services/drawer-state.service';
       padding: 2rem 0 3rem;
       border-bottom: 1px solid var(--border-subtle);
       margin-bottom: 3rem;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 260px;
+      gap: 2.25rem;
+      align-items: start;
+    }
+
+    .hero-portrait {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .hero-portrait img {
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      object-fit: cover;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      display: block;
+    }
+
+    .hero-portrait figcaption {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      text-align: right;
+    }
+
+    @media (max-width: 820px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-portrait {
+        order: -1;
+        max-width: 220px;
+      }
+
+      .hero-portrait figcaption {
+        text-align: left;
+      }
     }
 
     .hero-title {

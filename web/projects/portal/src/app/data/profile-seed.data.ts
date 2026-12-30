@@ -15,6 +15,9 @@ export const ABOUT_PROFILE = {
   name: 'Dylan Perry',
   headline: 'VP, Software Engineering · AI-assisted development · Java & Angular',
   location: 'Triangle area, North Carolina',
+  portrait: 'images/portrait.jpg',
+  portraitAlt: 'Dylan Perry smiling in a navy suit and glasses, standing by a sunlit window',
+  portraitCredit: 'Photo: Live View Studios',
   blurb: [
     'I lead software engineering teams and spend a lot of my time on the question of how engineering itself changes with AI: what genuinely helps developers, how teams should be shaped, and how to modernize the systems we already have without a big-bang rewrite.',
     'I’m a Java and Angular person at heart, a big believer in incremental modernization (OpenRewrite is a favorite), and lately a heavy user of spec-driven development with AI coding agents.',

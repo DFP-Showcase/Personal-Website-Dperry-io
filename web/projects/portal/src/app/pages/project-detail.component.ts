@@ -1,4 +1,5 @@
 import { Component, Input, OnChanges, inject, signal } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { MarkdownService, ProjectItem } from 'zeno-ui';
 import { ContentService } from '../services/content.service';
@@ -154,6 +155,7 @@ export class ProjectDetailComponent implements OnChanges {
   @Input() slug = '';
 
   private readonly content = inject(ContentService);
+  private readonly titleService = inject(Title);
   readonly markdown = inject(MarkdownService);
 
   readonly loading = signal(true);
@@ -163,7 +165,11 @@ export class ProjectDetailComponent implements OnChanges {
     if (!this.slug) return;
     this.loading.set(true);
     try {
-      this.project.set(await this.content.getProjectBySlug(this.slug));
+      const found = await this.content.getProjectBySlug(this.slug);
+      this.project.set(found);
+      if (found?.title) {
+        this.titleService.setTitle(`${found.title} · Projects · Dylan Perry`);
+      }
     } catch {
       this.project.set(null);
     } finally {
