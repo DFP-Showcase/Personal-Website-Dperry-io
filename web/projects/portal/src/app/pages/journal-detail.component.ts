@@ -1,4 +1,5 @@
 import { Component, Input, OnChanges, inject, signal } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { GalleryPhoto, JournalPostItem, MarkdownService } from 'zeno-ui';
 import { ContentService } from '../services/content.service';
@@ -268,6 +269,7 @@ export class JournalDetailComponent implements OnChanges {
   @Input() journalKind?: 'tech' | 'travel';
 
   private readonly content = inject(ContentService);
+  private readonly titleService = inject(Title);
   readonly markdown = inject(MarkdownService);
 
   readonly loading = signal(true);
@@ -300,7 +302,12 @@ export class JournalDetailComponent implements OnChanges {
     if (!this.slug) return;
     this.loading.set(true);
     try {
-      this.post.set(await this.content.getJournalPostBySlug(this.slug));
+      const found = await this.content.getJournalPostBySlug(this.slug);
+      this.post.set(found);
+      if (found?.title) {
+        const journalName = found.category === 'travel' ? 'Travel Journal' : 'Tech Journal';
+        this.titleService.setTitle(`${found.title} · ${journalName} · Dylan Perry`);
+      }
     } catch {
       this.post.set(null);
     } finally {

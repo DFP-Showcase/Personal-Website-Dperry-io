@@ -20,6 +20,8 @@ interface AskZenoPayload {
 }
 
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+const STORAGE_KEY = 'zeno_chat_history_v1';
+const MAX_PERSISTED_MESSAGES = 50;
 
 @Injectable({
   providedIn: 'root',
@@ -28,7 +30,7 @@ export class ZenoService {
   private readonly functions = inject(Functions);
   private readonly firestore = inject(Firestore);
 
-  readonly messages = signal<ZenoChatMessage[]>([]);
+  readonly messages = signal<ZenoChatMessage[]>(this.loadPersistedMessages());
   readonly isThinking = signal(false);
   readonly isHandingOff = signal(false);
   readonly handoffNotice = signal<string | null>(null);
@@ -76,6 +78,7 @@ export class ZenoService {
       };
 
       this.messages.update((list) => [...list, assistantMsg]);
+      this.persistMessages();
     } catch (err: unknown) {
       const classified = this.classifyError(err);
       const errorMsg: ZenoChatMessage = {
@@ -94,6 +97,7 @@ export class ZenoService {
   resetChat(): void {
     this.messages.set([]);
     this.handoffNotice.set(null);
+    this.clearPersistedMessages();
   }
 
   /**
@@ -146,6 +150,7 @@ export class ZenoService {
       const data = snap.data() as { messages?: ZenoChatMessage[] };
       if (Array.isArray(data.messages) && data.messages.length > 0) {
         this.messages.set(data.messages);
+        this.persistMessages();
         this.handoffNotice.set('Continued your conversation from dperry.io.');
         setTimeout(() => this.handoffNotice.set(null), 5000);
         return true;
@@ -200,6 +205,55 @@ export class ZenoService {
       kind: 'generic',
       text: 'Zeno couldn’t reach the backend just now. Please try again in a moment.',
     };
+  }
+
+  private loadPersistedMessages(): ZenoChatMessage[] {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return [];
+    }
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed
+        .filter(
+          (item): item is ZenoChatMessage =>
+            Boolean(item) &&
+            typeof item === 'object' &&
+            (item.role === 'user' || item.role === 'assistant') &&
+            typeof item.markdown === 'string' &&
+            typeof item.id === 'string'
+        )
+        .slice(-MAX_PERSISTED_MESSAGES);
+    } catch {
+      return [];
+    }
+  }
+
+  private persistMessages(): void {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return;
+    }
+    try {
+      const clean = this.messages()
+        .filter((m) => !m.error)
+        .slice(-MAX_PERSISTED_MESSAGES);
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
+    } catch {
+      // Ignore storage quota or private-mode errors
+    }
+  }
+
+  private clearPersistedMessages(): void {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return;
+    }
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
   }
 
   private generateId(): string {
