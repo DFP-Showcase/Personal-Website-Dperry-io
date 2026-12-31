@@ -1,10 +1,16 @@
 # dperry.io & Zeno
 
-Personal engineering portfolio, editorial travel & life journal, built-in Admin CMS, and AI-powered digital twin (**Zeno**) built with **Angular 19+**, **Firebase**, **Firebase Genkit**, and **Vertex AI**.
+Personal engineering portfolio, dual **Tech Projects** & **Travel** journals, built-in Admin CMS, and AI-powered guide (**Zeno**) built with **Angular 19+**, **Firebase**, **Firebase Genkit**, and **Vertex AI**.
 
-- **Main Site (`dperry.io`):** Portfolio, Journal, private `/admin` CMS studio, and a persistent `⌘K` Zeno slide-over drawer.
-- **Standalone Zeno PWA (`zeno.dperry.io`):** Installable full-screen Progressive Web App hosted via Firebase Hosting Multisite with seamless cross-subdomain conversation handoff (`?s={sessionId}`).
-- **Generative UI (`zeno-ui`):** Instead of plain text replies, Zeno returns strictly typed JSON responses that render 7 interactive Angular widgets directly inside chat bubbles (`project_card`, `trip_card`, `trip_map`, `photo_carousel`, `career_timeline`, `skills_chart`, and `comparison_table`).
+- **Main Site (`dperry.io`):** About/Portfolio (`DFP-Showcase` projects), Tech Projects Journal (`/tech-journal`), Travel Journal (`/travel-journal`), private `/admin` CMS studio, and a persistent `⌘K` Zeno slide-over drawer.
+- **Standalone Zeno PWA (`zeno.dperry.io`):** Installable full-screen Progressive Web App hosted via Firebase Hosting Multisite with seamless cross-subdomain conversation handoff (`?s={sessionId}`) and `localStorage` chat persistence.
+- **Bounded Generative UI (`zeno-ui`):** Instead of plain text replies, Zeno returns strictly typed Zod-validated JSON responses that render 8 interactive Angular widgets directly inside chat bubbles (`project_card`, `project_carousel`, `trip_card`, `trip_map`, `photo_carousel`, `career_timeline`, `skills_chart`, and `comparison_table`).
+
+> **In-Depth Engineering Documentation:** Looking to review the architecture or reuse Zeno’s Generative UI pattern at work? Start with **[`docs/README.md`](docs/README.md)**:
+> - [01 — Spec-Driven Development in Practice](docs/01-spec-driven-development.md)
+> - [02 — Zeno Generative UI Reference Architecture (Keystroke to Carousel)](docs/02-zeno-generative-ui-deep-dive.md)
+> - [03 — Event-Driven RAG, Indexing & Data Model](docs/03-rag-indexing-and-data-model.md)
+> - [04 — Security, Cost Controls & Production Lessons Learned](docs/04-security-cost-controls-and-lessons-learned.md)
 
 ---
 
@@ -31,7 +37,7 @@ flowchart LR
   subgraph Data["Firebase & Google Cloud"]
     Firestore["Cloud Firestore<br/>Content + 768-dim Vector Search"]
     Storage["Cloud Storage<br/>media/** (Images & PDFs)"]
-    Vertex["Vertex AI<br/>gemini-2.5-flash<br/>text-embedding-004"]
+    Vertex["Vertex AI (global)<br/>gemini-3.8-flash<br/>gemini-embedding-001 (768d)"]
     Budget["GCP Billing Budget<br/>Pub/Sub Alerts"]
   end
 
@@ -53,8 +59,8 @@ flowchart LR
 ```
 
 ### Key Architectural Choices
-- **Automatic RAG Indexing:** Publishing or editing a document in `projects`, `journal_posts`, or `knowledge_sources` automatically triggers a Cloud Function that chunks (~500 tokens, 80-token overlap), embeds via Vertex AI `text-embedding-004` (768 dimensions), and upserts vectors into `knowledge_chunks`. Unpublishing or deleting clears stale chunks automatically.
-- **Native Firestore Vector Search:** `askZeno` runs `findNearest` (`COSINE` distance, top 8 chunks) alongside `knowledge_sources/persona` and the last 6 conversation turns, then generates a Zod-validated `ZenoResponse` with `gemini-2.5-flash`.
+- **Automatic RAG Indexing:** Publishing or editing a document in `projects`, `journal_posts`, or `knowledge_sources` automatically triggers a Cloud Function that chunks (~500 tokens, 80-token overlap), embeds via Vertex AI `gemini-embedding-001` (`outputDimensionality: 768`), and upserts vectors into `knowledge_chunks`. Unpublishing or deleting clears stale chunks automatically.
+- **Native Firestore Vector Search:** `askZeno` runs `findNearest` (`COSINE` distance, top 8 chunks) alongside `knowledge_sources/persona`, the built-in `DFP-Showcase` catalog, and the last 6 conversation turns, then generates a Zod-validated `ZenoResponse` with `gemini-3.8-flash` on Vertex AI `global` via `@genkit-ai/google-genai`.
 - **Single-Owner Security Model:** All CMS writes (Web `/admin`, Cloud Storage `media/**`, and `ingestLinkedInProfile`) verify that the caller's Firebase Auth UID matches the server-provisioned `config/owner` document.
 - **4-Layer Public AI Cost Protection:**
   1. **Firebase App Check (reCAPTCHA Enterprise)** enforced on `askZeno`.
@@ -68,6 +74,7 @@ flowchart LR
 
 ```text
 .
+├── docs/                         # In-depth engineering docs & Zeno Generative UI reference architecture
 ├── specs/                        # Spec-Driven Development architecture & design docs
 ├── web/                          # Angular 19+ multi-project workspace
 │   └── projects/
